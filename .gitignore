@@ -1,0 +1,16 @@
+node_modules
+dist
+backend/dist
+backend/node_modules
+.env
+.env.local
+.env.*.local
+backend/.env
+backend/.env.local
+*.log
+.DS_Store
+Thumbs.db
+android-build
+*.keystore
+*.jks
+.netlify

@@ -1,0 +1,642 @@
+import type { QuestionAnswerKey } from '../../../shared/scenarioGrader.js';
+
+export interface ServerQuestionAnswerKey extends QuestionAnswerKey {
+  questionId: string;
+}
+
+export const MULTI_SKILL_ANSWER_KEYS: Record<string, ServerQuestionAnswerKey> = {
+  // ================= COMMUNICATION =================
+  'comm-q1': {
+    questionId: 'comm-q1',
+    questionType: 'scenario_mcq',
+    correctOption: 'Ask what was unclear and explain using a simple example',
+    explanation: 'Checking where the listener got lost and offering a relatable example resolves misunderstanding far better than repeating the same phrasing.',
+  },
+  'comm-q2': {
+    questionId: 'comm-q2',
+    questionType: 'situational_judgment',
+    correctOption: '"So you\'re concerned testing won\'t fit before Friday if we add another feature — did I capture that right?"',
+    explanation: 'Paraphrasing the teammate\'s concern and asking for confirmation shows active listening and keeps the meeting grounded in shared facts.',
+  },
+  'comm-q3': {
+    questionId: 'comm-q3',
+    questionType: 'multi_select',
+    correctOption: 'State reason clearly, propose revised date, thank mentor',
+    correctOptions: [
+      'State the specific reason clearly without blaming others',
+      'Propose a concrete revised submission date',
+      'Thank them for their time and stay open to alternatives',
+    ],
+    explanation: 'Professional extension requests are factual, solution-oriented, respectful, and avoid aggressive formatting such as all caps.',
+  },
+  'comm-q4': {
+    questionId: 'comm-q4',
+    questionType: 'short_written',
+    correctOption: 'Plain-language opening naming the problem, student benefit, and purpose of the talk.',
+    explanation: 'Strong non-technical openings lead with a relatable problem, avoid jargon, and tell listeners what they will learn.',
+    minWords: 10,
+    rubricCriteria: [
+      { label: 'Identifies problem or student benefit', keywords: ['problem', 'help', 'student', 'learn', 'track', 'skill', 'difficult', 'challenge', 'save', 'time', 'understand'], weight: 40 },
+      { label: 'Uses accessible non-technical language', keywords: ['imagine', 'ever', 'today', 'app', 'tool', 'class', 'teacher', 'simple', 'everyday', 'show', 'goal'], weight: 30 },
+      { label: 'Previews talk purpose/takeaway', keywords: ['today', 'show', 'walk', 'share', 'minutes', 'how', 'demo', 'built', 'solves'], weight: 30 },
+    ],
+  },
+  'comm-q5': {
+    questionId: 'comm-q5',
+    questionType: 'short_written',
+    correctOption: 'Structured update containing status (design done), blocker (missing data file), and deadline/action (send today).',
+    explanation: 'Scannable updates follow Status -> Blocker -> Next Step with a clear owner and deadline.',
+    minWords: 10,
+    rubricCriteria: [
+      { label: 'States current completed progress', keywords: ['design', 'done', 'finished', 'complete', 'ready', 'status', 'progress'], weight: 30 },
+      { label: 'Calls out the blocker clearly', keywords: ['block', 'missing', 'data', 'file', 'import', 'waiting', 'need'], weight: 35 },
+      { label: 'Requests concrete action with deadline', keywords: ['today', 'send', 'please', 'share', 'deadline', 'before', 'demo', 'hours', 'by'], weight: 35 },
+    ],
+  },
+  'comm-q6': {
+    questionId: 'comm-q6',
+    questionType: 'scenario_mcq',
+    correctOption: 'A numbered 3-step checklist with the deadline on line 1',
+    explanation: 'Leading with the deadline and breaking steps into a numbered checklist reduces missed requirements.',
+  },
+  'comm-q7': {
+    questionId: 'comm-q7',
+    questionType: 'scenario_mcq',
+    correctOption: '"Adding units to the Y-axis would help viewers read this trend faster — what do you think?"',
+    explanation: 'Constructive feedback targets the artifact, explains viewer impact, and invites collaboration.',
+  },
+  'comm-q8': {
+    questionId: 'comm-q8',
+    questionType: 'situational_judgment',
+    correctOption: '"It sounds like we share the goal of a reliable launch — could we list the minimum tests required before Friday and defer non-critical extras?"',
+    explanation: 'Naming shared goals and scoping minimum quality requirements aligns competing stakeholders constructively.',
+  },
+
+  // ================= QUANTITATIVE APTITUDE =================
+  'apt-q1': {
+    questionId: 'apt-q1',
+    questionType: 'numerical',
+    correctOption: '3600',
+    numericAnswer: 3600,
+    numericTolerance: 0.01,
+    numericUnit: 'units',
+    explanation: 'Transport = 35% of 12,000 = 4,200. Total spent = 4,200 + 4,200 = 8,400. Remaining = 12,000 − 8,400 = 3,600 units.',
+  },
+  'apt-q2': {
+    questionId: 'apt-q2',
+    questionType: 'numerical',
+    correctOption: '12',
+    numericAnswer: 12,
+    numericTolerance: 0.01,
+    numericUnit: 'kits',
+    explanation: 'In a 3 : 2 ratio, 18 battery packs represent 3 parts (6 per part). Therefore 2 parts = 2 × 6 = 12 sensor kits.',
+  },
+  'apt-q3': {
+    questionId: 'apt-q3',
+    questionType: 'numerical',
+    correctOption: '50',
+    numericAnswer: 50,
+    numericTolerance: 0.01,
+    numericUnit: '%',
+    explanation: 'Revenue increased from 10,000 to 15,000 (+5,000). Percentage increase = (5,000 ÷ 10,000) × 100 = 50%.',
+  },
+  'apt-q4': {
+    questionId: 'apt-q4',
+    questionType: 'numerical',
+    correctOption: '2',
+    numericAnswer: 2,
+    numericTolerance: 0.01,
+    numericUnit: 'hours',
+    explanation: 'Combined rate = 1/6 + 1/3 = 3/6 = 1/2 deck per hour, so 1 full deck takes 2 hours.',
+  },
+  'apt-q5': {
+    questionId: 'apt-q5',
+    questionType: 'numerical',
+    correctOption: '176',
+    numericAnswer: 176,
+    numericTolerance: 0.01,
+    numericUnit: 'units',
+    explanation: '20% discount on 200 leaves 160. Adding a 10% fee on 160 adds 16, yielding 176 units.',
+  },
+  'apt-q6': {
+    questionId: 'apt-q6',
+    questionType: 'scenario_mcq',
+    correctOption: '2/10 (20%)',
+    explanation: 'Total cards = 3 + 5 + 2 = 10. With 2 hard cards, probability = 2/10 = 20%.',
+  },
+  'apt-q7': {
+    questionId: 'apt-q7',
+    questionType: 'numerical',
+    correctOption: '5550',
+    numericAnswer: 5550,
+    numericTolerance: 0.01,
+    numericUnit: 'units',
+    explanation: '35% of 15,000 = 5,250 transport. Adding 4,200 materials gives 9,450. Remaining = 15,000 − 9,450 = 5,550 units.',
+  },
+  'apt-q8': {
+    questionId: 'apt-q8',
+    questionType: 'numerical',
+    correctOption: '24',
+    numericAnswer: 24,
+    numericTolerance: 0.01,
+    numericUnit: 'tasks',
+    explanation: 'Mean = (18 + 24 + 30) ÷ 3 = 72 ÷ 3 = 24 tasks.',
+  },
+
+  // ================= LOGICAL REASONING =================
+  'logic-q1': {
+    questionId: 'logic-q1',
+    questionType: 'ordering',
+    correctOption: 'Asha → Ben → Dev → Cara',
+    correctOrder: ['Asha', 'Ben', 'Dev', 'Cara'],
+    explanation: 'Cara is 4th. Dev cannot be 1st, so Asha and Ben take slots 1–2 (Asha before Ben), leaving Dev in slot 3.',
+  },
+  'logic-q2': {
+    questionId: 'logic-q2',
+    questionType: 'scenario_mcq',
+    correctOption: 'Ravi received an evidence card today',
+    explanation: 'Applying the universal rule directly to Ravi\'s verified mission guarantees he received an evidence card today.',
+  },
+  'logic-q3': {
+    questionId: 'logic-q3',
+    questionType: 'scenario_mcq',
+    correctOption: 'Motivated students who already studied more may have chosen to attend the workshop',
+    explanation: 'Self-selection bias is a confounding variable that weakens any claim that attendance alone caused higher scores.',
+  },
+  'logic-q4': {
+    questionId: 'logic-q4',
+    questionType: 'scenario_mcq',
+    correctOption: 'They contain a direct contradiction',
+    explanation: 'Premises 1 and 2 entail that the alarm IS armed, which directly contradicts Statement 3.',
+  },
+  'logic-q5': {
+    questionId: 'logic-q5',
+    questionType: 'ordering',
+    correctOption: 'Coding → Testing → Approval → Deployment',
+    correctOrder: ['Coding', 'Testing', 'Approval', 'Deployment'],
+    explanation: 'Coding precedes Testing, Approval follows Testing, and Deployment runs immediately after Approval.',
+  },
+  'logic-q6': {
+    questionId: 'logic-q6',
+    questionType: 'scenario_mcq',
+    correctOption: 'It did not rain today',
+    explanation: 'By modus tollens: if rain implies indoors and the demo was outdoors, then it did not rain.',
+  },
+  'logic-q7': {
+    questionId: 'logic-q7',
+    questionType: 'multi_select',
+    correctOption: 'Check seasonality, referral/ranking shifts, and tracking changes',
+    correctOptions: [
+      'A seasonal exam week or marketing campaign occurred in October',
+      'A new search ranking or referral link drove extra visitors',
+      'A change in analytics tracking counted repeat visits differently',
+    ],
+    explanation: 'All three represent realistic confounding variables or measurement errors worth checking before attributing causality.',
+  },
+  'logic-q8': {
+    questionId: 'logic-q8',
+    questionType: 'scenario_mcq',
+    correctOption: 'Exactly one sign is true, but we cannot yet tell which drawer holds the key',
+    explanation: 'P and NOT P are exact logical complements, so one is true and one false — without extra evidence we cannot tell which.',
+  },
+
+  // ================= PROBLEM SOLVING =================
+  'ps-q1': {
+    questionId: 'ps-q1',
+    questionType: 'scenario_mcq',
+    correctOption: 'Inspect metrics and logs around 9 AM to find whether the bottleneck is network, database, or server CPU',
+    explanation: 'Measuring the real bottleneck before rewriting avoids wasted effort and targets the true root cause.',
+  },
+  'ps-q2': {
+    questionId: 'ps-q2',
+    questionType: 'ordering',
+    correctOption: 'Team sync → Assignment tomorrow → Quiz next week → Optional icon tweak',
+    correctOrder: [
+      'Team sync blocking teammates today',
+      'Assignment due tomorrow',
+      'Quiz due next week',
+      'Optional icon tweak',
+    ],
+    explanation: 'Unblocking teammates today and meeting tomorrow\'s deadline take top priority over next week\'s quiz and cosmetic tweaks.',
+  },
+  'ps-q3': {
+    questionId: 'ps-q3',
+    questionType: 'situational_judgment',
+    correctOption: 'Deliver the core working flow reliably, clearly note the two deferred features, and propose a follow-up date',
+    explanation: 'Reliable core delivery with transparent scope trade-offs protects stakeholder trust far better than risky promises.',
+  },
+  'ps-q4': {
+    questionId: 'ps-q4',
+    questionType: 'multi_select',
+    correctOption: 'Funnel step drop-off, mobile testing, and error log inspection',
+    correctOptions: [
+      'Compare drop-off step by step to see which exact field loses users',
+      'Test the form on mobile screens for layout or keyboard glitches',
+      'Check error logs for failed validation or slow API responses',
+    ],
+    explanation: 'Direct step metrics, device testing, and server error logs uncover evidence rather than guesswork.',
+  },
+  'ps-q5': {
+    questionId: 'ps-q5',
+    questionType: 'short_written',
+    correctOption: 'Offline/cached fallback + hotspot test + rehearsal check before stage time.',
+    explanation: 'Strong mitigation pairs a concrete fallback with pre-event verification and clear communication.',
+    minWords: 10,
+    rubricCriteria: [
+      { label: 'Provides concrete fallback option', keywords: ['offline', 'cache', 'local', 'backup', 'hotspot', 'record', 'video', 'slides', 'static', 'copy'], weight: 40 },
+      { label: 'Verifies fallback before going live', keywords: ['test', 'verify', 'check', 'rehearse', 'dry run', 'before', 'minutes', 'confirm'], weight: 35 },
+      { label: 'Notes graceful transition or audience communication', keywords: ['tell', 'explain', 'switch', 'smooth', 'audience', 'team', 'backup', 'transparent'], weight: 25 },
+    ],
+  },
+  'ps-q6': {
+    questionId: 'ps-q6',
+    questionType: 'scenario_mcq',
+    correctOption: 'The login bug because impact and reach are critical',
+    explanation: 'Impact and user reach outweigh how quick a cosmetic fix is to make.',
+  },
+  'ps-q7': {
+    questionId: 'ps-q7',
+    questionType: 'scenario_mcq',
+    correctOption: 'When the feature handles core progress or student data where regressions are costly',
+    explanation: 'High-trust flows justify investing in automated tests to avoid costly regressions.',
+  },
+  'ps-q8': {
+    questionId: 'ps-q8',
+    questionType: 'scenario_mcq',
+    correctOption: 'Write a regression test reproducing the exact failure and monitor error rates',
+    explanation: 'Regression tests and monitoring catch recurrences automatically without relying on memory.',
+  },
+
+  // ================= TEAMWORK =================
+  'team-q1': {
+    questionId: 'team-q1',
+    questionType: 'scenario_mcq',
+    correctOption: 'Check in privately to understand the blocker and offer focused help or fair task rebalancing',
+    explanation: 'Early supportive check-ins uncover root blockers and protect both the deadline and teammate trust.',
+  },
+  'team-q2': {
+    questionId: 'team-q2',
+    questionType: 'situational_judgment',
+    correctOption: 'Judge both options against the audience goal and test a quick 2-slide comparison',
+    explanation: 'Grounding debates in shared audience criteria resolves disagreement quickly and objectively.',
+  },
+  'team-q3': {
+    questionId: 'team-q3',
+    questionType: 'multi_select',
+    correctOption: 'Alert early, share progress/needs, provide realistic ETA',
+    correctOptions: [
+      'Alert the team immediately on Wednesday rather than Thursday evening',
+      'Share which parts are complete and what specific help or extra time you need',
+      'Offer a realistic updated ETA and protect the team\'s review milestone',
+    ],
+    explanation: 'Early visibility, concrete needs, and honest ETAs let teammates adjust before a milestone slips.',
+  },
+  'team-q4': {
+    questionId: 'team-q4',
+    questionType: 'short_written',
+    correctOption: 'Appreciates strong data and constructively suggests adding a brief summary conclusion at the top.',
+    explanation: 'Balanced peer feedback pairs a concrete strength with one clear, respectful suggestion.',
+    minWords: 10,
+    rubricCriteria: [
+      { label: 'Mentions a positive strength (data/analysis)', keywords: ['great', 'strong', 'clear', 'helpful', 'good', 'data', 'like', 'nice', 'solid'], weight: 35 },
+      { label: 'Suggests summary/conclusion at top', keywords: ['summary', 'conclusion', 'top', 'overview', 'takeaway', 'add', 'brief', 'opening'], weight: 40 },
+      { label: 'Respectful, collaborative wording', keywords: ['could', 'would', 'might', 'help', 'reader', 'think', 'suggest', 'maybe', 'consider'], weight: 25 },
+    ],
+  },
+  'team-q5': {
+    questionId: 'team-q5',
+    questionType: 'scenario_mcq',
+    correctOption: 'Agree on a lightweight shared checklist defining what "ready for handoff" means for each stage',
+    explanation: 'Explicit handoff criteria prevent repeated cross-functional misunderstandings.',
+  },
+  'team-q6': {
+    questionId: 'team-q6',
+    questionType: 'scenario_mcq',
+    correctOption: 'Own the mistake promptly, restore the working state, and explain briefly how to avoid a repeat',
+    explanation: 'Prompt ownership accelerates recovery and strengthens team psychological safety.',
+  },
+  'team-q7': {
+    questionId: 'team-q7',
+    questionType: 'scenario_mcq',
+    correctOption: '"Which process bottleneck slowed us down, and what one change will we test next week?"',
+    explanation: 'Blameless retrospectives improve workflows with concrete experiments.',
+  },
+  'team-q8': {
+    questionId: 'team-q8',
+    questionType: 'situational_judgment',
+    correctOption: 'Share the agenda ahead of time and invite both spoken and written input during decisions',
+    explanation: 'Multi-modal input ensures reflective teammates contribute equally to team outcomes.',
+  },
+
+  // ================= LEADERSHIP =================
+  'lead-q1': {
+    questionId: 'lead-q1',
+    questionType: 'scenario_mcq',
+    correctOption: 'Fix the urgent blocker first, complete the core demo feature, and defer minor color tweaks',
+    explanation: 'Effective allocation matches hours to severity and strategic impact.',
+  },
+  'lead-q2': {
+    questionId: 'lead-q2',
+    questionType: 'situational_judgment',
+    correctOption: 'Walk through the goal together, offer clear checkpoints, and let them own the implementation with support available',
+    explanation: 'Guided autonomy builds long-term team capability while managing delivery risk.',
+  },
+  'lead-q3': {
+    questionId: 'lead-q3',
+    questionType: 'multi_select',
+    correctOption: 'Clarify trade-offs, confirm priority, and document the agreed decision',
+    correctOptions: [
+      'Clarify the trade-off: adding this delays existing milestones unless scope shifts',
+      'Ask which priority matters more: launch date or the new feature',
+      'Document the agreed decision so the entire team stays aligned',
+    ],
+    explanation: 'Healthy scope management makes trade-offs explicit and prevents hidden team overload.',
+  },
+  'lead-q4': {
+    questionId: 'lead-q4',
+    questionType: 'short_written',
+    correctOption: 'Calm escalation stating the 4-day delay, Friday impact, and two concrete path-forward options.',
+    explanation: 'Strong escalations communicate risk early alongside actionable choices.',
+    minWords: 10,
+    rubricCriteria: [
+      { label: 'States the delay/risk clearly', keywords: ['delay', 'dataset', '4 day', 'four day', 'risk', 'blocked', 'late', 'external'], weight: 30 },
+      { label: 'Explains milestone impact', keywords: ['friday', 'milestone', 'schedule', 'impact', 'deadline', 'slip', 'affect', 'demo'], weight: 30 },
+      { label: 'Offers concrete options/next steps', keywords: ['option', 'alternat', 'sample', 'mock', 'scope', 'recommend', 'move', 'phase', 'shift'], weight: 40 },
+    ],
+  },
+  'lead-q5': {
+    questionId: 'lead-q5',
+    questionType: 'scenario_mcq',
+    correctOption: 'Reserve a visible, protected slice of capacity each sprint (e.g., 20%) to refactor high-friction areas',
+    explanation: 'Continuous bounded investment keeps velocity healthy without stalling user value.',
+  },
+  'lead-q6': {
+    questionId: 'lead-q6',
+    questionType: 'scenario_mcq',
+    correctOption: 'Facilitate a short alignment check to agree on 2–3 measurable success criteria',
+    explanation: 'Aligning on measurable outcomes up front prevents conflicting effort later.',
+  },
+  'lead-q7': {
+    questionId: 'lead-q7',
+    questionType: 'scenario_mcq',
+    correctOption: 'Assign them ownership of a scoped initiative or peer-mentoring role aligned with their goals',
+    explanation: 'Stretch ownership paired with support retains and develops high contributors.',
+  },
+  'lead-q8': {
+    questionId: 'lead-q8',
+    questionType: 'situational_judgment',
+    correctOption: 'Share the real data honestly, highlight what you learned, and recommend whether to iterate or pivot',
+    explanation: 'Honest reporting turns missed targets into informed learning and builds leadership credibility.',
+  },
+
+  // ================= JAVASCRIPT =================
+  'js-q1': {
+    questionId: 'js-q1',
+    questionType: 'debugging',
+    correctOption: 'showAlert() invokes immediately; pass the function reference `showAlert` without parentheses',
+    explanation: 'Parentheses execute the function immediately during setup instead of passing it as a callback.',
+  },
+  'js-q2': {
+    questionId: 'js-q2',
+    questionType: 'code_output',
+    correctOption: '0',
+    explanation: 'Nullish coalescing (??) only replaces null or undefined, so 0 is kept intact.',
+  },
+  'js-q3': {
+    questionId: 'js-q3',
+    questionType: 'code_output',
+    correctOption: '[20,40]',
+    explanation: 'filter keeps [2, 4] and map multiplies each by 10 to produce [20,40].',
+  },
+  'js-q4': {
+    questionId: 'js-q4',
+    questionType: 'code_output',
+    correctOption: 'A, C, B',
+    explanation: 'Synchronous logs A and C run before the resolved Promise microtask logs B.',
+  },
+  'js-q5': {
+    questionId: 'js-q5',
+    questionType: 'scenario_mcq',
+    correctOption: 'fetch() resolves with `response.ok === false`, so the UI may fail silently or try parsing an error page as JSON',
+    explanation: 'fetch() only rejects on network errors; HTTP 4xx/5xx must be checked via response.ok.',
+  },
+  'js-q6': {
+    questionId: 'js-q6',
+    questionType: 'code_output',
+    correctOption: 'false',
+    explanation: 'Strict equality (===) checks both type and value, so number 0 !== string "0".',
+  },
+  'js-q7': {
+    questionId: 'js-q7',
+    questionType: 'scenario_mcq',
+    correctOption: 'items.filter(item => item.id !== 2)',
+    explanation: 'filter() creates a new array without mutating the original React state.',
+  },
+  'js-q8': {
+    questionId: 'js-q8',
+    questionType: 'scenario_mcq',
+    correctOption: 'It reduces listener memory overhead and automatically handles newly added buttons via `event.target`',
+    explanation: 'Event delegation leverages bubbling so a single container listener handles current and future children.',
+  },
+
+  // ================= JAVA =================
+  'java-q1': {
+    questionId: 'java-q1',
+    questionType: 'debugging',
+    correctOption: 'if ("ADMIN".equals(role)) { allow(); }',
+    explanation: 'In Java, .equals() compares String contents safely; placing the literal first avoids NullPointerException.',
+  },
+  'java-q2': {
+    questionId: 'java-q2',
+    questionType: 'scenario_mcq',
+    correctOption: 'NullPointerException',
+    explanation: 'Invoking toLowerCase() on a null return value throws NullPointerException.',
+  },
+  'java-q3': {
+    questionId: 'java-q3',
+    questionType: 'debugging',
+    correctOption: 'IndexOutOfBoundsException because valid indices end at `tasks.size() - 1`',
+    explanation: '0-based lists have valid indices 0 through size() - 1, so the loop condition must be i < tasks.size().',
+  },
+  'java-q4': {
+    questionId: 'java-q4',
+    questionType: 'scenario_mcq',
+    correctOption: 'Define a `Notifier` interface with `send(Message)` and have each channel implement it',
+    explanation: 'Interfaces decouple callers from concrete providers so new channels plug in cleanly.',
+  },
+  'java-q5': {
+    questionId: 'java-q5',
+    questionType: 'scenario_mcq',
+    correctOption: 'HashMap<String, Integer>',
+    explanation: 'HashMap provides average O(1) lookup and frequency increment per key.',
+  },
+  'java-q6': {
+    questionId: 'java-q6',
+    questionType: 'scenario_mcq',
+    correctOption: 'scores.getOrDefault(student, 0)',
+    explanation: 'getOrDefault avoids returning null when the key is missing.',
+  },
+  'java-q7': {
+    questionId: 'java-q7',
+    questionType: 'scenario_mcq',
+    correctOption: 'Strings are immutable, so repeated `+` allocates many intermediate copies; `StringBuilder` appends in a mutable buffer',
+    explanation: 'Using StringBuilder inside heavy loops avoids quadratic string copying.',
+  },
+  'java-q8': {
+    questionId: 'java-q8',
+    questionType: 'scenario_mcq',
+    correctOption: 'try-with-resources: `try (var in = Files.newBufferedReader(path)) { ... }`',
+    explanation: 'try-with-resources guarantees AutoCloseable streams are closed even when exceptions are thrown.',
+  },
+
+  // ================= EXTRA LOGICAL REASONING =================
+  'logic-q9': {
+    questionId: 'logic-q9',
+    questionType: 'numerical',
+    correctOption: '30',
+    numericAnswer: 30,
+    numericTolerance: 0.01,
+    numericUnit: 'pulses',
+    explanation: 'Differences grow by +2 each step: 2 (+4) 6 (+6) 12 (+8) 20 (+10) 30 (+12) 42. Notice also each term is n*(n+1): 1×2, 2×3, 3×4, 4×5, 5×6=30, 6×7.',
+  },
+  'logic-q10': {
+    questionId: 'logic-q10',
+    questionType: 'scenario_mcq',
+    correctOption: '3 tiles East, 1 tile North (3, 1)',
+    explanation: 'Start (0,0) → 2 North gives (0,2) → 3 East gives (3,2) → 1 South gives (3,1).',
+  },
+
+  // ================= TIME MANAGEMENT =================
+  'tm-q1': {
+    questionId: 'tm-q1',
+    questionType: 'ordering',
+    correctOption: 'Unblock teammate → Lab report due 5 PM → Friday demo typos → Organize old folders',
+    correctOrder: [
+      'Unblock teammate waiting on your file (10 min)',
+      'Finish lab report due today at 5 PM',
+      'Review slide typos for Friday demo',
+      'Organize old folders from last semester',
+    ],
+    explanation: 'Quick unblocking (10 min) removes team delay immediately, then today\'s hard 5 PM deliverable gets focused attention, followed by Friday\'s task and optional cleanup last.',
+  },
+  'tm-q2': {
+    questionId: 'tm-q2',
+    questionType: 'numerical',
+    correctOption: '1.5',
+    numericAnswer: 1.5,
+    numericTolerance: 0.05,
+    numericUnit: 'hours',
+    explanation: 'Committed time = 2.5 + 1.5 + 0.5 = 4.5 hours. Remaining buffer = 6.0 − 4.5 = 1.5 hours.',
+  },
+  'tm-q3': {
+    questionId: 'tm-q3',
+    questionType: 'scenario_mcq',
+    correctOption: 'Block the first 90 minutes for your top-priority deep work and batch chat replies afterward',
+    explanation: 'Protecting a morning focus block ensures high-impact progress before reactive notifications fragment attention.',
+  },
+  'tm-q4': {
+    questionId: 'tm-q4',
+    questionType: 'multi_select',
+    correctOption: 'Re-baseline milestones, trim low-impact polish, parallelize tasks',
+    correctOptions: [
+      'Re-baseline milestones immediately and notify the team',
+      'Cut low-impact polish so core required sections finish first',
+      'Identify tasks that can run in parallel across teammates',
+    ],
+    explanation: 'Transparent replanning, scope triage, and parallel work recover lost schedule capacity safely.',
+  },
+  'tm-q5': {
+    questionId: 'tm-q5',
+    questionType: 'short_written',
+    correctOption: 'Allocate the largest block to weak high-weight Topic A (~1.5–2 hrs), moderate to Topic B (~45–60 min), brief refresh on Topic C (~15–30 min).',
+    explanation: 'Prioritizing by exam weight × weakness maximizes score gain per minute studied.',
+    minWords: 10,
+    rubricCriteria: [
+      { label: 'Largest block assigned to Topic A (50%, weak)', keywords: ['topic a', 'a:', '50%', 'weak', 'most', '1.5', '2 hour', '90', '100', '120'], weight: 40 },
+      { label: 'Balances Topic B and quick Topic C review', keywords: ['topic b', 'b:', 'topic c', 'c:', 'moderate', 'quick', 'brief', 'review', '30', '45', '15'], weight: 30 },
+      { label: 'Explains weight/impact vs mastery gap', keywords: ['weight', 'worth', 'weak', 'strong', 'impact', 'return', 'highest', 'priority', 'because', 'confident'], weight: 30 },
+    ],
+  },
+  'tm-q6': {
+    questionId: 'tm-q6',
+    questionType: 'scenario_mcq',
+    correctOption: 'Plan ~2.6 hours by adding a realistic 30% buffer based on your past actuals',
+    explanation: 'Calibrating future estimates from measured past overruns (2 × 1.3 = 2.6 hrs) builds reliable schedules.',
+  },
+  'tm-q7': {
+    questionId: 'tm-q7',
+    questionType: 'scenario_mcq',
+    correctOption: 'Day 1 (finishes Day 3, leaving Day 4 for Task Y)',
+    explanation: 'Working backward from Day 5: Task Y takes Day 4, so 3-day Task X must occupy Days 1–3.',
+  },
+  'tm-q8': {
+    questionId: 'tm-q8',
+    questionType: 'situational_judgment',
+    correctOption: 'Communicate early with one instructor requesting a brief extension, finish the higher-weight/fixed deadline first, and share concrete progress',
+    explanation: 'Proactive honesty backed by visible progress respects both deadlines and academic integrity.',
+  },
+
+  // ================= DATA SCIENCE =================
+  'ds-q1': {
+    questionId: 'ds-q1',
+    questionType: 'scenario_mcq',
+    correctOption: 'Week 3 was a temporary spike likely tied to exam week, not permanent linear growth',
+    explanation: 'Sales returning to baseline in Week 4 confirms Week 3 was an event-driven spike rather than permanent growth.',
+  },
+  'ds-q2': {
+    questionId: 'ds-q2',
+    questionType: 'scenario_mcq',
+    correctOption: 'Median (middle value = 12)',
+    explanation: 'The outlier 100 inflates the mean to 29.6, whereas the median (12) reflects the typical stipend accurately.',
+  },
+  'ds-q3': {
+    questionId: 'ds-q3',
+    questionType: 'multi_select',
+    correctOption: 'Deduplicate rows, fix impossible values, document missing-value strategy',
+    correctOptions: [
+      'Investigate and deduplicate repeated user records',
+      'Flag or correct impossible values like age = -5',
+      'Document how missing values are handled (e.g., separate category or median note)',
+    ],
+    explanation: 'Cleaning removes corrupt/duplicate entries while transparently documenting missingness rather than fabricating fake 100s.',
+  },
+  'ds-q4': {
+    questionId: 'ds-q4',
+    questionType: 'numerical',
+    correctOption: '50',
+    numericAnswer: 50,
+    numericTolerance: 0.1,
+    numericUnit: '%',
+    explanation: 'Completion rate among starters = 60 ÷ 120 × 100 = 50% (using starters, not total viewers, as the denominator).',
+  },
+  'ds-q5': {
+    questionId: 'ds-q5',
+    questionType: 'short_written',
+    correctOption: 'Point out class imbalance (always predicting "no bug" achieves 98% accuracy) and suggest precision, recall, F1, or a confusion matrix.',
+    explanation: 'With only 2% positives, accuracy rewards ignoring the rare class; recall/precision/F1 show whether real bugs are caught.',
+    minWords: 10,
+    rubricCriteria: [
+      { label: 'Explains class imbalance trap', keywords: ['imbalance', 'rare', '2%', 'always', 'never', 'dummy', 'no bug', 'majority', 'miss'], weight: 40 },
+      { label: 'Names stronger evaluation metric', keywords: ['precision', 'recall', 'f1', 'confusion', 'auc', 'pr-auc', 'sensitivity', 'false negative'], weight: 40 },
+      { label: 'Links metric to catching real bugs', keywords: ['bug', 'catch', 'detect', 'positive', 'missed', 'issue', 'session'], weight: 20 },
+    ],
+  },
+  'ds-q6': {
+    questionId: 'ds-q6',
+    questionType: 'scenario_mcq',
+    correctOption: 'Bar chart sorted by count',
+    explanation: 'Sorted bar charts let viewers compare discrete category totals accurately at a glance.',
+  },
+  'ds-q7': {
+    questionId: 'ds-q7',
+    questionType: 'scenario_mcq',
+    correctOption: 'The sample size (20 per variant) is too small — collect more data to check statistical reliability',
+    explanation: 'With n=20 per group, a difference of 2 clicks can easily happen by chance; gather more data before rolling out.',
+  },
+  'ds-q8': {
+    questionId: 'ds-q8',
+    questionType: 'scenario_mcq',
+    correctOption: 'Mix-shift / Simpson\'s-style composition change — inspect scores separately by track (new vs returning)',
+    explanation: 'Adding a large cohort of newcomers lowers the combined average even if returning learners perform identically or better.',
+  },
+};

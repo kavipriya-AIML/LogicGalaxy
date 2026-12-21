@@ -1,0 +1,660 @@
+import type { ServerQuestionAnswerKey } from '../multiSkillAnswerKeys.js';
+
+type PracticeAnswerKey = ServerQuestionAnswerKey & {
+  reasoningSteps: string[];
+};
+
+/**
+ * Authoritative server-side answer keys for the 50 SQL practice questions.
+ * Kept strictly out of the frontend bundle.
+ */
+const RAW_SQL_PRACTICE_KEYS: Record<string, PracticeAnswerKey> = {
+  // ================= EASY (15: sql-p01 – sql-p15) =================
+  'sql-p01': {
+    questionId: 'sql-p01',
+    questionType: 'numerical',
+    correctOption: '2',
+    numericAnswer: 2,
+    numericTolerance: 0.01,
+    numericUnit: 'rows',
+    explanation: 'Only visits 101 (Cardiology, 180) and 103 (Cardiology, 240) satisfy both conditions; visit 105 has fee 120 (< 150).',
+    reasoningSteps: [
+      'Filter to Cardiology rows: visits 101 (180), 103 (240), and 105 (120).',
+      'Apply fee >= 150: visits 101 and 103 qualify; 105 is excluded.',
+      'COUNT(*) returns 2.',
+    ],
+  },
+  'sql-p02': {
+    questionId: 'sql-p02',
+    questionType: 'scenario_mcq',
+    correctOption: "WHERE (line = 'Blue' OR line = 'Green') AND has_elevator = TRUE",
+    explanation: 'Parentheses force OR to evaluate before AND so both Blue and Green stations must also have has_elevator = TRUE.',
+    reasoningSteps: [
+      'AND has higher precedence than OR in SQL.',
+      'Without parentheses, Blue stations with has_elevator = FALSE would match.',
+      "Grouping (line = 'Blue' OR line = 'Green') AND has_elevator = TRUE enforces both rules.",
+    ],
+  },
+  'sql-p03': {
+    questionId: 'sql-p03',
+    questionType: 'debugging',
+    correctOption: 'Replace the year checks with `release_year BETWEEN 2020 AND 2024`',
+    explanation: 'No year can be simultaneously > 2024 and < 2020. BETWEEN 2020 AND 2024 expresses the inclusive range cleanly.',
+    reasoningSteps: [
+      'Identify the impossible condition: release_year > 2024 AND release_year < 2020.',
+      'IN (2020, 2024) skips 2021, 2022, and 2023.',
+      'BETWEEN 2020 AND 2024 includes every year from 2020 through 2024.',
+    ],
+  },
+  'sql-p04': {
+    questionId: 'sql-p04',
+    questionType: 'scenario_mcq',
+    correctOption: "COALESCE(note, 'Standard dosing')",
+    explanation: 'COALESCE returns the first non-NULL expression in its argument list, replacing NULL notes with "Standard dosing".',
+    reasoningSteps: [
+      'Check each row’s note value.',
+      'If note is non-NULL, COALESCE returns it unchanged.',
+      "If note is NULL, COALESCE falls back to 'Standard dosing'.",
+    ],
+  },
+  'sql-p05': {
+    questionId: 'sql-p05',
+    questionType: 'numerical',
+    correctOption: '3',
+    numericAnswer: 3,
+    numericTolerance: 0.01,
+    numericUnit: 'rows',
+    explanation: 'Loans 2 (Neuromancer), 4 (Hyperion), and 5 (Snow Crash) have NULL returned_date values.',
+    reasoningSteps: [
+      'Inspect returned_date across all 6 rows.',
+      'Rows 1, 3, and 6 contain dates; rows 2, 4, and 5 are NULL.',
+      'COUNT(*) returns 3.',
+    ],
+  },
+  'sql-p06': {
+    questionId: 'sql-p06',
+    questionType: 'debugging',
+    correctOption: 'Replace the WHERE clause with `WHERE backup_email IS NULL`',
+    explanation: 'Equality (`= NULL`) evaluates to UNKNOWN in SQL three-valued logic. Use `IS NULL` to match missing values.',
+    reasoningSteps: [
+      'Comparisons using =, ==, or IN against NULL never evaluate to TRUE.',
+      'NULL represents an unknown value rather than an empty string.',
+      'WHERE backup_email IS NULL accurately selects Kenji Sato and Sara Diaz.',
+    ],
+  },
+  'sql-p07': {
+    questionId: 'sql-p07',
+    questionType: 'scenario_mcq',
+    correctOption: 'SELECT server_name, latency_ms FROM edge_nodes ORDER BY latency_ms ASC LIMIT 2;',
+    explanation: 'Sorting ascending puts the smallest latency (fastest servers) first, and LIMIT 2 returns the top two.',
+    reasoningSteps: [
+      'Lowest latency is best, so sort ASC (18, 25, 31, 42).',
+      'Apply LIMIT 2 after ORDER BY to pick edge-east-2 and edge-ap-1.',
+    ],
+  },
+  'sql-p08': {
+    questionId: 'sql-p08',
+    questionType: 'ordering',
+    correctOption: 'SELECT → FROM → WHERE → ORDER BY → LIMIT/OFFSET',
+    correctOrder: [
+      'SELECT ticket_id, subject',
+      'FROM support_tickets',
+      "WHERE status = 'RESOLVED'",
+      'ORDER BY resolved_at DESC',
+      'LIMIT 5 OFFSET 5',
+    ],
+    explanation: 'SQL syntax mandates SELECT, FROM, WHERE, ORDER BY, and finally LIMIT/OFFSET.',
+    reasoningSteps: [
+      'Start with SELECT columns and FROM table.',
+      'Filter rows with WHERE before sorting.',
+      'Sort with ORDER BY resolved_at DESC, then paginate with LIMIT 5 OFFSET 5.',
+    ],
+  },
+  'sql-p09': {
+    questionId: 'sql-p09',
+    questionType: 'numerical',
+    correctOption: '277',
+    numericAnswer: 277,
+    numericTolerance: 0.01,
+    numericUnit: 'points',
+    explanation: 'The top 3 scores in descending order are 95 (Kenya), 92 (Colombia), and 90 (Guatemala). Their sum is 95 + 92 + 90 = 277.',
+    reasoningSteps: [
+      'Sort scores descending: 95, 92, 90, 88, 84.',
+      'LIMIT 3 retains 95, 92, and 90.',
+      'SUM(95 + 92 + 90) = 277.',
+    ],
+  },
+  'sql-p10': {
+    questionId: 'sql-p10',
+    questionType: 'numerical',
+    correctOption: '120',
+    numericAnswer: 120,
+    numericTolerance: 0.01,
+    numericUnit: 'items',
+    explanation: 'Croissant batches are 40, 35, and 45, totaling 40 + 35 + 45 = 120.',
+    reasoningSteps: [
+      'Filter bakery_sales to rows where item = Croissant (sale_ids 1, 3, 5).',
+      'Extract qty_sold values: 40, 35, 45.',
+      'Sum them: 40 + 35 + 45 = 120.',
+    ],
+  },
+  'sql-p11': {
+    questionId: 'sql-p11',
+    questionType: 'scenario_mcq',
+    correctOption: "SELECT MAX(attendees) FROM class_logs WHERE class_type = 'Spin';",
+    explanation: 'MAX() returns the largest value in a column across filtered rows (29 for Spin classes).',
+    reasoningSteps: [
+      'COUNT() counts rows; SUM() adds them; TOP() is not a standard aggregate.',
+      'MAX(attendees) returns the single peak value (29).',
+    ],
+  },
+  'sql-p12': {
+    questionId: 'sql-p12',
+    questionType: 'debugging',
+    correctOption: 'Replace `MEAN(minutes_taken)` with `AVG(minutes_taken)`',
+    explanation: 'Standard SQL computes the arithmetic mean with `AVG()`, not `MEAN()` or `AVERAGE()`.',
+    reasoningSteps: [
+      'Identify the unrecognized function MEAN().',
+      'Replace it with the standard SQL aggregate AVG().',
+      'AVG(minutes_taken) averages Portland values (28, 22, 31).',
+    ],
+  },
+  'sql-p13': {
+    questionId: 'sql-p13',
+    questionType: 'scenario_mcq',
+    correctOption: 'INNER JOIN',
+    explanation: 'INNER JOIN returns only pairs of rows whose join keys match in both tables, excluding orphaned rows.',
+    reasoningSteps: [
+      'CROSS JOIN creates every possible pair regardless of keys.',
+      'FULL OUTER JOIN retains unmatched rows on both sides.',
+      'INNER JOIN keeps strictly matching order-customer pairs.',
+    ],
+  },
+  'sql-p14': {
+    questionId: 'sql-p14',
+    questionType: 'numerical',
+    correctOption: '4',
+    numericAnswer: 4,
+    numericTolerance: 0.01,
+    numericUnit: 'rows',
+    explanation: 'Four pets (Milo, Koko, Zuzu, Nori) match an owner_id in vet_owners. Bobi has NULL owner_id and is excluded by INNER JOIN.',
+    reasoningSteps: [
+      'Check each pet’s owner_id against vet_owners {1, 2, 3}.',
+      'Milo (1), Koko (2), Zuzu (1), and Nori (3) match.',
+      'Bobi (NULL) does not match, so COUNT(*) = 4.',
+    ],
+  },
+  'sql-p15': {
+    questionId: 'sql-p15',
+    questionType: 'debugging',
+    correctOption: 'An `ON m.desk_id = d.desk_id` condition specifying how the tables link',
+    explanation: 'Without an ON clause, SQL produces a Cartesian product (3 × 4 = 12 rows) instead of matching each member to their assigned desk.',
+    reasoningSteps: [
+      'Notice members has 3 rows and desks has 4 rows, yielding 12 pairs without a join predicate.',
+      'Add ON m.desk_id = d.desk_id to pair each member strictly with their own desk.',
+    ],
+  },
+
+  // ================= MEDIUM (20: sql-p16 – sql-p35) =================
+  'sql-p16': {
+    questionId: 'sql-p16',
+    questionType: 'multi_select',
+    correctOption: 'Use IN list or chained OR equality checks',
+    correctOptions: [
+      "WHERE material_code IN ('GLASS', 'METAL', 'PAPER')",
+      "WHERE material_code = 'GLASS' OR material_code = 'METAL' OR material_code = 'PAPER'",
+    ],
+    explanation: 'IN (...) is semantically identical to chaining equality checks with OR. Chaining with AND always returns zero rows.',
+    reasoningSteps: [
+      "A row's material_code cannot equal three different strings simultaneously (eliminates AND).",
+      "LIKE '%A%' matches PLASTIC and misses nothing here only by coincidence—it's semantically wrong for exact codes.",
+      'Both IN and OR equality lists match GLASS, METAL, and PAPER exactly.',
+    ],
+  },
+  'sql-p17': {
+    questionId: 'sql-p17',
+    questionType: 'debugging',
+    correctOption: 'In SQL LIKE, `_` is a wildcard matching any single character unless escaped',
+    explanation: 'Because `_` matches any single character in LIKE patterns, `%_2025@campus.edu` matches `X2025@campus.edu` as well as `_2025@campus.edu`.',
+    reasoningSteps: [
+      'SQL LIKE defines two wildcards: % (zero or more chars) and _ (exactly one char).',
+      'In aX2025@campus.edu, % matches "a" and _ matches "X".',
+      'Escape the underscore using ESCAPE to match a literal `_`.',
+    ],
+  },
+  'sql-p18': {
+    questionId: 'sql-p18',
+    questionType: 'numerical',
+    correctOption: '15',
+    numericAnswer: 15,
+    numericTolerance: 0.01,
+    numericUnit: 'units',
+    explanation: 'AVG ignores the two NULL rows but includes the explicit 0: (12 + 18 + 0 + 30) / 4 = 60 / 4 = 15.',
+    reasoningSteps: [
+      'Drop NULL values (trips 2 and 5).',
+      'Keep non-NULL values: 12, 18, 0, 30 (4 rows).',
+      'Compute (12 + 18 + 0 + 30) / 4 = 60 / 4 = 15.',
+    ],
+  },
+  'sql-p19': {
+    questionId: 'sql-p19',
+    questionType: 'multi_select',
+    correctOption: 'Inequality skips NULLs, COUNT(col) skips NULLs, COALESCE restores NULL rows',
+    correctOptions: [
+      "`WHERE discount_code <> 'VIP'` excludes rows where discount_code is NULL",
+      '`COUNT(discount_code)` counts fewer rows than `COUNT(*)` when NULLs are present',
+      "`COALESCE(discount_code, 'NONE') <> 'VIP'` includes rows where discount_code was NULL",
+    ],
+    explanation: 'NULL fails standard equality/inequality checks (even under NOT), is ignored by COUNT(col), and can be made comparable via COALESCE.',
+    reasoningSteps: [
+      "NULL <> 'VIP' evaluates to UNKNOWN, so WHERE excludes those rows.",
+      'COUNT(discount_code) counts 2 whereas COUNT(*) counts 4.',
+      "COALESCE maps NULL to 'NONE', which is <> 'VIP' (TRUE).",
+      "NOT(NULL = 'VIP') evaluates to NOT(UNKNOWN) = UNKNOWN, still excluded.",
+    ],
+  },
+  'sql-p20': {
+    questionId: 'sql-p20',
+    questionType: 'debugging',
+    correctOption: 'ORDER BY revenue DESC, title ASC',
+    explanation: 'Sort directions apply per column. You must explicitly write DESC on revenue and ASC on title.',
+    reasoningSteps: [
+      'In `ORDER BY revenue, title DESC`, revenue defaults to ASC.',
+      'To rank highest revenue first, put DESC on revenue.',
+      'To break ties A–Z, put ASC on title.',
+    ],
+  },
+  'sql-p21': {
+    questionId: 'sql-p21',
+    questionType: 'scenario_mcq',
+    correctOption: 'ORDER BY max_salary DESC NULLS LAST',
+    explanation: 'NULLS LAST explicitly pushes NULL max_salary entries to the bottom of a descending sort.',
+    reasoningSteps: [
+      'Default NULL ordering differs across engines (PostgreSQL puts NULLs first on DESC).',
+      'ORDER BY max_salary DESC NULLS LAST clearly guarantees published salaries appear first.',
+    ],
+  },
+  'sql-p22': {
+    questionId: 'sql-p22',
+    questionType: 'numerical',
+    correctOption: '3',
+    numericAnswer: 3,
+    numericTolerance: 0.01,
+    numericUnit: 'categories',
+    explanation: 'After filtering price > 0 (excluding Member = 0), the distinct visitor types are Adult, Student, and Senior (3 categories).',
+    reasoningSteps: [
+      'Exclude row 7 (Member, price 0).',
+      'Distinct remaining visitor_type values: {Adult, Student, Senior}.',
+      'COUNT(DISTINCT visitor_type) = 3.',
+    ],
+  },
+  'sql-p23': {
+    questionId: 'sql-p23',
+    questionType: 'scenario_mcq',
+    correctOption: 'COUNT(CASE WHEN score >= 70 THEN 1 END)',
+    explanation: 'COUNT ignores NULLs, so omitting ELSE returns NULL for failing rows and counts only rows where score >= 70.',
+    reasoningSteps: [
+      'COUNT(1) and COUNT(0) both increment the count because 0 is NOT NULL.',
+      'CASE WHEN score >= 70 THEN 1 END yields 1 for passes and NULL for fails.',
+      'COUNT counts only the non-NULL pass entries.',
+    ],
+  },
+  'sql-p24': {
+    questionId: 'sql-p24',
+    questionType: 'scenario_mcq',
+    correctOption: 'FROM staff e LEFT JOIN staff m ON e.manager_id = m.staff_id',
+    explanation: 'A self-join aliases staff as e (employee) and m (manager), joining e.manager_id to m.staff_id while LEFT JOIN keeps top-level staff with NULL manager_id.',
+    reasoningSteps: [
+      'Alias the same table twice to distinguish employee and manager roles.',
+      'Link employee’s manager_id FK to manager’s staff_id PK.',
+      'Use LEFT JOIN so the CEO (manager_id IS NULL) is not dropped.',
+    ],
+  },
+  'sql-p25': {
+    questionId: 'sql-p25',
+    questionType: 'debugging',
+    correctOption: "Move `p2.region = 'EU'` into the `LEFT JOIN ... ON` condition",
+    explanation: 'Filtering a right-table column in WHERE eliminates rows where the LEFT JOIN produced NULLs, effectively converting it into an INNER JOIN.',
+    reasoningSteps: [
+      'Monitor Stand has no promo_events row, so p2.region is NULL after LEFT JOIN.',
+      "WHERE p2.region = 'EU' rejects NULL rows.",
+      "Moving p2.region = 'EU' into ON filters promos before matching while keeping all products.",
+    ],
+  },
+  'sql-p26': {
+    questionId: 'sql-p26',
+    questionType: 'numerical',
+    correctOption: '2',
+    numericAnswer: 2,
+    numericTolerance: 0.01,
+    numericUnit: 'hubs',
+    explanation: 'North (4+6 = 10) and South (3+5 = 8) meet SUM(pallets) >= 8. East (3) and West (7) do not.',
+    reasoningSteps: [
+      'Group and sum pallets: North = 10, South = 8, East = 3, West = 7.',
+      'Apply HAVING SUM(pallets) >= 8: North (10) and South (8) pass.',
+      'Total qualifying hubs = 2.',
+    ],
+  },
+  'sql-p27': {
+    questionId: 'sql-p27',
+    questionType: 'ordering',
+    correctOption: 'FROM → WHERE → GROUP BY → HAVING → SELECT',
+    correctOrder: [
+      'FROM (load source table)',
+      'WHERE (filter individual rows)',
+      'GROUP BY (form summary buckets)',
+      'HAVING (filter aggregated groups)',
+      'SELECT (compute expressions & aliases)',
+    ],
+    explanation: 'SQL logically evaluates FROM, WHERE, GROUP BY, HAVING, and then SELECT (followed by ORDER BY and LIMIT).',
+    reasoningSteps: [
+      'Load source rows (FROM), then filter individual rows (WHERE).',
+      'Bucket remaining rows (GROUP BY), then filter buckets (HAVING).',
+      'Finally project output columns and aliases (SELECT).',
+    ],
+  },
+  'sql-p28': {
+    questionId: 'sql-p28',
+    questionType: 'debugging',
+    correctOption: '`author_name` is neither inside an aggregate function nor listed in `GROUP BY`',
+    explanation: 'In strict SQL, every column in SELECT must either be grouped by or wrapped in an aggregate function so each bucket produces a deterministic value.',
+    reasoningSteps: [
+      'The Science section contains two different authors: Priya and Tomas.',
+      'Grouping only by section leaves author_name ambiguous.',
+      'Either add author_name to GROUP BY or aggregate it (e.g., COUNT(DISTINCT author_name)).',
+    ],
+  },
+  'sql-p29': {
+    questionId: 'sql-p29',
+    questionType: 'scenario_mcq',
+    correctOption: 'WHERE NOT EXISTS (SELECT 1 FROM bike_sales s WHERE s.bike_id = b.bike_id)',
+    explanation: 'NOT EXISTS handles NULL values in bike_sales.bike_id safely, whereas NOT IN and <> ALL return empty if any NULL is returned.',
+    reasoningSteps: [
+      'With a NULL in bike_sales.bike_id, `x NOT IN (1, NULL)` evaluates to UNKNOWN.',
+      'NOT EXISTS directly tests for a matching row with b.bike_id = s.bike_id and ignores unrelated NULL rows.',
+    ],
+  },
+  'sql-p30': {
+    questionId: 'sql-p30',
+    questionType: 'numerical',
+    correctOption: '2',
+    numericAnswer: 2,
+    numericTolerance: 0.01,
+    numericUnit: 'orders',
+    explanation: 'The average amount is (30+50+70+20+80)/5 = 50. Only orders 3 (70) and 5 (80) are strictly greater than 50.',
+    reasoningSteps: [
+      'Compute SUM: 30 + 50 + 70 + 20 + 80 = 250.',
+      'Compute AVG: 250 / 5 = 50.',
+      'Strict `> 50` excludes order 2 (50) and keeps orders 3 (70) and 5 (80) -> 2 rows.',
+    ],
+  },
+  'sql-p31': {
+    questionId: 'sql-p31',
+    questionType: 'debugging',
+    correctOption: "Aggregate the subquery with `MAX(price)` (or use `> ALL (...)`)",
+    explanation: 'A scalar `>` comparison requires a single value; aggregating with MAX(price) reduces all Downtown prices to one threshold.',
+    reasoningSteps: [
+      'Downtown has two listings (420000 and 510000).',
+      'Comparing `price > (two rows)` raises a cardinality error.',
+      'Using MAX(price) returns 510000 so Bayview (610000) matches cleanly.',
+    ],
+  },
+  'sql-p32': {
+    questionId: 'sql-p32',
+    questionType: 'ordering',
+    correctOption: 'WITH active_logs → flagged_fields → final SELECT',
+    correctOrder: [
+      "WITH active_logs AS (SELECT field_id, liters FROM irrigation WHERE status = 'OK'),",
+      'flagged_fields AS (SELECT field_id, liters FROM active_logs WHERE liters > 500)',
+      'SELECT * FROM flagged_fields ORDER BY liters DESC;',
+    ],
+    explanation: 'Multi-CTE queries start with WITH, separate CTEs with commas, define dependencies before use, and end with the main SELECT statement.',
+    reasoningSteps: [
+      'Declare active_logs first with the WITH keyword and trailing comma.',
+      'Declare flagged_fields next since it reads from active_logs.',
+      'Execute the final SELECT querying flagged_fields.',
+    ],
+  },
+  'sql-p33': {
+    questionId: 'sql-p33',
+    questionType: 'scenario_mcq',
+    correctOption: 'A CTE exists only for the single SQL statement immediately following its WITH clause',
+    explanation: 'CTEs are statement-scoped; after the semicolon terminates Statement 1, `vip_customers` is no longer defined.',
+    reasoningSteps: [
+      'CTEs improve readability within a single query rather than persisting schema objects.',
+      'To reuse a definition across multiple statements, create a VIEW or temporary table.',
+    ],
+  },
+  'sql-p34': {
+    questionId: 'sql-p34',
+    questionType: 'scenario_mcq',
+    correctOption: 'DENSE_RANK() OVER (ORDER BY score DESC)',
+    explanation: 'DENSE_RANK assigns equal ranks to ties without leaving gaps, yielding 1, 1, 2 for scores 95, 95, 90.',
+    reasoningSteps: [
+      'ROW_NUMBER() yields 1, 2, 3.',
+      'RANK() yields 1, 1, 3 (skips 2).',
+      'DENSE_RANK() yields 1, 1, 2 (no gap).',
+    ],
+  },
+  'sql-p35': {
+    questionId: 'sql-p35',
+    questionType: 'numerical',
+    correctOption: '360',
+    numericAnswer: 360,
+    numericTolerance: 0.01,
+    numericUnit: 'points',
+    explanation: 'For Nova, cumulative points are 120 (Apr 1), 210 (Apr 2), and 360 (Apr 3).',
+    reasoningSteps: [
+      'Isolate partition team = Nova: (Apr 1: 120), (Apr 2: 90), (Apr 3: 150).',
+      'Compute running total: 120 -> 120+90 = 210 -> 210+150 = 360.',
+      'Apex rows are in a separate partition and excluded.',
+    ],
+  },
+
+  // ================= HARD (15: sql-p36 – sql-p50) =================
+  'sql-p36': {
+    questionId: 'sql-p36',
+    questionType: 'multi_select',
+    correctOption: 'Pre-aggregate CTEs, query single table, or grouped subquery',
+    correctOptions: [
+      'Pre-aggregate `order_items` and `order_payments` by `order_id` in separate CTEs before joining',
+      'Compute total payments directly from `order_payments` without joining `order_items`',
+      'Query `order_payments` totals via a correlated or grouped subquery keyed by `order_id`',
+    ],
+    explanation: 'Eliminating fan-out requires aggregating each 1:N child table to one row per order_id before combining them, or querying payment totals independently.',
+    reasoningSteps: [
+      '3 items × 2 payments produces 6 duplicated rows per order.',
+      'Pre-aggregating in separate CTEs or subqueries restores 1:1 cardinality.',
+      'DISTINCT SUM(...) executes SUM first and then deduplicates a single scalar value—it never fixes fan-out.',
+    ],
+  },
+  'sql-p37': {
+    questionId: 'sql-p37',
+    questionType: 'numerical',
+    correctOption: '2',
+    numericAnswer: 2,
+    numericTolerance: 0.01,
+    numericUnit: 'clinics',
+    explanation: 'Only ClinicB (2 RX rows, sum 75) and ClinicD (2 RX rows, sum 90) satisfy both COUNT(*) >= 2 and SUM(qty) >= 75.',
+    reasoningSteps: [
+      'Filter to category = RX: ClinicA (40,30), ClinicB (50,25), ClinicC (80), ClinicD (45,45).',
+      'Check counts & sums: ClinicA (cnt=2, sum=70 fail), ClinicB (cnt=2, sum=75 pass), ClinicC (cnt=1, sum=80 fail), ClinicD (cnt=2, sum=90 pass).',
+      'Total clinics passing = 2.',
+    ],
+  },
+  'sql-p38': {
+    questionId: 'sql-p38',
+    questionType: 'scenario_mcq',
+    correctOption: 'HAVING COUNT(DISTINCT product_id) = (SELECT COUNT(*) FROM core_products)',
+    explanation: 'COUNT(DISTINCT product_id) ensures repeat purchases of the same staple do not falsely satisfy buying all 4 unique core products.',
+    reasoningSteps: [
+      'Plain COUNT(product_id) lets someone who bought Milk 4 times pass.',
+      'Using COUNT(DISTINCT product_id) checks the count of unique core items purchased.',
+    ],
+  },
+  'sql-p39': {
+    questionId: 'sql-p39',
+    questionType: 'scenario_mcq',
+    correctOption:
+      'SELECT p1.* FROM price_history p1 WHERE p1.effective_date = (SELECT MAX(p2.effective_date) FROM price_history p2 WHERE p2.sku = p1.sku);',
+    explanation: 'Correlating `p2.sku = p1.sku` computes the MAX effective_date per individual SKU rather than across the entire table.',
+    reasoningSteps: [
+      'SKU-A’s latest date is 2025-02-01, while SKU-B’s latest date is 2025-01-15.',
+      'An uncorrelated MAX(effective_date) would drop SKU-B completely.',
+      'Correlating p2.sku = p1.sku returns the latest row for every SKU.',
+    ],
+  },
+  'sql-p40': {
+    questionId: 'sql-p40',
+    questionType: 'multi_select',
+    correctOption: 'EXISTS short-circuits, avoids row multiplication, and NOT IN breaks on NULLs',
+    correctOptions: [
+      '`EXISTS` stops scanning inner matching rows for an outer row as soon as the first match is found (short-circuiting)',
+      '`NOT IN` returns zero rows if the inner subquery yields even one NULL value',
+      '`EXISTS` avoids multiplying outer rows when an account has multiple matching audit flags',
+    ],
+    explanation: 'EXISTS acts as a short-circuiting semi-join with no row duplication, while NOT IN fails under SQL three-valued logic when NULLs exist.',
+    reasoningSteps: [
+      'SELECT * inside EXISTS never outputs inner columns; EXISTS only evaluates boolean presence.',
+      'Semi-join short-circuiting stops at the first matching flag.',
+      'Any NULL in a NOT IN subquery causes the predicate to evaluate to UNKNOWN.',
+    ],
+  },
+  'sql-p41': {
+    questionId: 'sql-p41',
+    questionType: 'debugging',
+    correctOption: 'Replace `UNION ALL` with `UNION` (or track visited node IDs in a path array)',
+    explanation: 'Replacing UNION ALL with UNION deduplicates visited dst_id nodes so cyclic edges stop emitting new rows and the recursion terminates.',
+    reasoningSteps: [
+      'In a 1->2->3->1 cycle, UNION ALL keeps re-emitting 1, 2, 3 forever.',
+      'UNION discards duplicate rows already discovered in the working set.',
+      'Alternatively, tracking a visited path array stops re-entry explicitly.',
+    ],
+  },
+  'sql-p42': {
+    questionId: 'sql-p42',
+    questionType: 'numerical',
+    correctOption: '1080',
+    numericAnswer: 1080,
+    numericTolerance: 0.01,
+    numericUnit: 'units',
+    explanation: 'Confirmed totals are Suite = 1200 (400+300+500), Deluxe = 250, Standard = 120. MAX − MIN = 1200 − 120 = 1080.',
+    reasoningSteps: [
+      'Exclude CANCELLED rows (ids 2 and 6).',
+      'Sum CONFIRMED revenue by room_type: Suite = 1200, Deluxe = 250, Standard = 120.',
+      'MAX(revenue) - MIN(revenue) = 1200 - 120 = 1080.',
+    ],
+  },
+  'sql-p43': {
+    questionId: 'sql-p43',
+    questionType: 'numerical',
+    correctOption: '190',
+    numericAnswer: 190,
+    numericTolerance: 0.01,
+    numericUnit: 'units',
+    explanation: 'West gains +120 (420−300) and drops −30; East gains +70 (350−280) and drops −40. Summing positive diffs gives 120 + 70 = 190.',
+    reasoningSteps: [
+      'West diffs: NULL, +120, -30.',
+      'East diffs: NULL, +70, -40.',
+      'Filter diff > 0 and sum: 120 + 70 = 190.',
+    ],
+  },
+  'sql-p44': {
+    questionId: 'sql-p44',
+    questionType: 'debugging',
+    correctOption: 'Wrap the window query in a CTE or subquery, then filter `WHERE rn <= 2` in the outer query',
+    explanation: 'Window functions execute after WHERE and HAVING, so filtering on a window rank requires computing it in a CTE/subquery first.',
+    reasoningSteps: [
+      'Logical SQL order computes WHERE before window functions.',
+      'HAVING also runs before window functions.',
+      'Materialize rn in a CTE/subquery, then filter WHERE rn <= 2 outside.',
+    ],
+  },
+  'sql-p45': {
+    questionId: 'sql-p45',
+    questionType: 'scenario_mcq',
+    correctOption: 'With ORDER BY, the default frame is `RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`',
+    explanation: 'Because the default ordered window frame ends at CURRENT ROW, LAST_VALUE() only sees up to the current row unless UNBOUNDED FOLLOWING is specified.',
+    reasoningSteps: [
+      'Adding ORDER BY to OVER() activates the default frame ending at CURRENT ROW.',
+      'The last row visible inside that frame is the current row itself.',
+      'Add ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING to reach the partition end.',
+    ],
+  },
+  'sql-p46': {
+    questionId: 'sql-p46',
+    questionType: 'ordering',
+    correctOption: 'FROM/JOIN & WHERE → GROUP BY/HAVING → WINDOW → ORDER BY → LIMIT',
+    correctOrder: [
+      'FROM / JOIN & WHERE (combine & filter base rows)',
+      'GROUP BY & HAVING (aggregate & filter buckets)',
+      'WINDOW functions (OVER clauses)',
+      'ORDER BY (sort final output)',
+      'LIMIT (slice final rows)',
+    ],
+    explanation: 'Window functions evaluate after grouping/HAVING so they can see aggregates, and before ORDER BY/LIMIT so final results can be sorted and sliced.',
+    reasoningSteps: [
+      'Join and filter raw rows first (FROM/JOIN/WHERE).',
+      'Aggregate and filter buckets (GROUP BY/HAVING).',
+      'Compute window functions (OVER), then sort (ORDER BY) and cap rows (LIMIT).',
+    ],
+  },
+  'sql-p47': {
+    questionId: 'sql-p47',
+    questionType: 'scenario_mcq',
+    correctOption: 'CREATE INDEX idx_inv ON invoices (tenant_id, created_at);',
+    explanation: 'Putting the equality column `tenant_id` first and range column `created_at` second satisfies both the combined query and the tenant-only query via the leftmost prefix rule.',
+    reasoningSteps: [
+      'B-tree composite indexes narrow equality keys before range scans.',
+      'Leading with created_at breaks the prefix for tenant_id-only queries and forces broader range scans.',
+      '(tenant_id, created_at) serves both workloads efficiently.',
+    ],
+  },
+  'sql-p48': {
+    questionId: 'sql-p48',
+    questionType: 'multi_select',
+    correctOption: 'Slower writes, extra storage/memory, planner overhead',
+    correctOptions: [
+      'Every INSERT, UPDATE, and DELETE must update extra index trees, slowing writes',
+      'Additional disk storage and buffer-pool memory are consumed by index structures',
+      'Query planners spend slightly more time evaluating plans and may pick suboptimal stats',
+    ],
+    explanation: 'Extra indexes add write amplification, storage/RAM pressure, and planning overhead, while never changing mathematical query correctness.',
+    reasoningSteps: [
+      'At 50,000 inserts/sec, 12 extra indexes multiply write amplification significantly.',
+      'Index pages consume disk and evict hot table pages from memory.',
+      'B-tree indexes do not alter the logical result of COUNT(*).',
+    ],
+  },
+  'sql-p49': {
+    questionId: 'sql-p49',
+    questionType: 'debugging',
+    correctOption: "WHERE created_at >= '2025-01-01' AND created_at < '2026-01-01'",
+    explanation: 'Applying YEAR() to created_at prevents a normal B-tree index scan. Rewriting it as a half-open range keeps created_at bare and sargable.',
+    reasoningSteps: [
+      'Functions wrapped around indexed columns block direct B-tree range lookups.',
+      'Using >= start-of-year and < start-of-next-year preserves exact timestamp semantics.',
+      'The planner can now execute an Index Scan instead of scanning 50M rows.',
+    ],
+  },
+  'sql-p50': {
+    questionId: 'sql-p50',
+    questionType: 'ordering',
+    correctOption: 'Reproduce → Inspect EXPLAIN ANALYZE → Targeted fix → Re-verify EXPLAIN ANALYZE',
+    correctOrder: [
+      'Reproduce the slow query safely against realistic cardinality and parameters',
+      'Inspect EXPLAIN ANALYZE to locate the exact bottleneck (scan, join, or spill)',
+      'Add a targeted index or rewrite the non-sargable predicate based on plan evidence',
+      'Re-run EXPLAIN ANALYZE to confirm the improved plan and latency drop',
+    ],
+    explanation: 'Disciplined query tuning reproduces under realistic scale, diagnoses via EXPLAIN ANALYZE, applies a targeted change, and verifies the gain.',
+    reasoningSteps: [
+      'Reproduce with realistic row counts so plans match production.',
+      'Measure the bottleneck with EXPLAIN ANALYZE before changing anything.',
+      'Apply a single targeted fix, then re-run EXPLAIN ANALYZE to prove improvement.',
+    ],
+  },
+};
+
+export const SQL_PRACTICE_KEYS: Record<string, ServerQuestionAnswerKey> =
+  RAW_SQL_PRACTICE_KEYS;

@@ -1,0 +1,40 @@
+{
+  "packageId": "app.logicgalaxy.twa",
+  "host": "your-deployed-domain.netlify.app",
+  "name": "LogicGalaxy",
+  "launcherName": "LogicGalaxy",
+  "display": "standalone",
+  "themeColor": "#080C24",
+  "navigationColor": "#040615",
+  "navigationColorDark": "#040615",
+  "navigationDividerColor": "#192252",
+  "backgroundColor": "#040615",
+  "enableNotifications": false,
+  "startUrl": "/",
+  "iconUrl": "https://your-deployed-domain.netlify.app/icons/icon-512.png",
+  "maskableIconUrl": "https://your-deployed-domain.netlify.app/icons/icon-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./android-release.keystore",
+    "alias": "logicgalaxy"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [
+    {
+      "name": "3D Code Time Machine",
+      "shortName": "Time Machine",
+      "url": "https://your-deployed-domain.netlify.app/time-machine",
+      "chosenIconUrl": "https://your-deployed-domain.netlify.app/icons/icon-192.png"
+    }
+  ],
+  "generatorApp": "bubblewrap-cli",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "minSdkVersion": 21
+}
