@@ -86,4 +86,25 @@ export const CONCEPTS_DATA: ConceptItem[] = [
   { id: 'concept-ipw-tradeoff', skillSlug: 'interview-problem-walkthroughs', slug: 'tradeoff-articulation', name: 'Explaining Trade-offs & Edge Cases', description: 'Communicating pros, cons, assumptions, and failure cases clearly.', orderIndex: 3 },
   { id: 'concept-ipw-debug', skillSlug: 'interview-problem-walkthroughs', slug: 'debugging-narration', name: 'Narrating Debugging & Verification', description: 'Walking through hypotheses, measurements, root causes, and checks.', orderIndex: 4 },
   { id: 'concept-ipw-story', skillSlug: 'interview-problem-walkthroughs', slug: 'storytelling-impact', name: 'Behavioral Walkthroughs & Measurable Outcomes', description: 'Presenting situation, action, learning, and real results concisely.', orderIndex: 5 },
+
+  // GraphQL concepts
+  { id: 'concept-gql-queries', skillSlug: 'graphql', slug: 'queries', name: 'Queries, Aliases & Fragments', description: 'Fetching exact fields cleanly with aliases and reusable fragments.', orderIndex: 1 },
+  { id: 'concept-gql-mutations', skillSlug: 'graphql', slug: 'mutations', name: 'Mutations & Input Types', description: 'Structuring safe write operations and typed input objects.', orderIndex: 2 },
+  { id: 'concept-gql-types', skillSlug: 'graphql', slug: 'schema-types', name: 'Schema Types & Nullability', description: 'Designing scalar, object, enum, list, and non-null types accurately.', orderIndex: 3 },
+  { id: 'concept-gql-nested', skillSlug: 'graphql', slug: 'nested-fields', name: 'Nested Fields & Variables', description: 'Navigating relational graphs safely with typed query variables.', orderIndex: 4 },
+  { id: 'concept-gql-resolvers', skillSlug: 'graphql', slug: 'resolvers', name: 'Resolvers, N+1 & Errors', description: 'Implementing resolvers, DataLoader batching, and interpreting errors[] responses.', orderIndex: 5 },
+
+  // Pandas & DataFrames concepts
+  { id: 'concept-pd-filtering', skillSlug: 'pandas-dataframes', slug: 'filtering', name: 'Filtering & Selection (.loc/.iloc)', description: 'Slicing rows and columns safely with boolean masks and label/index selection.', orderIndex: 1 },
+  { id: 'concept-pd-grouping', skillSlug: 'pandas-dataframes', slug: 'grouping', name: 'GroupBy & Split-Apply-Combine', description: 'Grouping records across one or more columns and applying transforms.', orderIndex: 2 },
+  { id: 'concept-pd-missing', skillSlug: 'pandas-dataframes', slug: 'missing-values', name: 'Missing Values & Cleaning', description: 'Handling NaN values with isna(), dropna(), fillna(), and deduplication.', orderIndex: 3 },
+  { id: 'concept-pd-sorting', skillSlug: 'pandas-dataframes', slug: 'sorting', name: 'Sorting & Aggregations', description: 'Ranking rows with sort_values() and summarizing with agg() / pivot_table().', orderIndex: 4 },
+  { id: 'concept-pd-joining', skillSlug: 'pandas-dataframes', slug: 'joining', name: 'Merging, Joining & Analysis', description: 'Combining DataFrames via merge()/concat() and validating join keys.', orderIndex: 5 },
+
+  // Business Analytics concepts
+  { id: 'concept-ba-rev', skillSlug: 'business-analytics', slug: 'revenue-sales', name: 'Sales, Revenue & Funnels', description: 'Analyzing AOV, conversion funnels, growth rates, and product mix.', orderIndex: 1 },
+  { id: 'concept-ba-profit', skillSlug: 'business-analytics', slug: 'expenses-profit', name: 'Expenses, Margins & Break-Even', description: 'Calculating gross/net margin, contribution margin, and break-even units.', orderIndex: 2 },
+  { id: 'concept-ba-cust', skillSlug: 'business-analytics', slug: 'customer-metrics', name: 'Customer Metrics (CAC / LTV / Churn)', description: 'Evaluating retention cohorts, acquisition cost, churn, and lifetime value.', orderIndex: 3 },
+  { id: 'concept-ba-trends', skillSlug: 'business-analytics', slug: 'trends-forecasting', name: 'Trends, Seasonality & A/B Tests', description: 'Reading YoY/MoM trends, avoiding Simpson\'s paradox, and checking significance.', orderIndex: 4 },
+  { id: 'concept-ba-dec', skillSlug: 'business-analytics', slug: 'business-decisions', name: 'Data-Driven Business Decisions', description: 'Comparing pricing, discount, inventory, and marketing ROI trade-offs.', orderIndex: 5 },
 ];

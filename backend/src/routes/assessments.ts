@@ -30,6 +30,9 @@ export const SUPPORTED_SKILL_SLUGS = [
   'active-listening',
   'strategic-prioritization',
   'interview-problem-walkthroughs',
+  'graphql',
+  'pandas-dataframes',
+  'business-analytics',
 ] as const;
 
 const SKILL_NAMES: Record<string, string> = {
@@ -48,11 +51,15 @@ const SKILL_NAMES: Record<string, string> = {
   'active-listening': 'Active Listening',
   'strategic-prioritization': 'Strategic Prioritization',
   'interview-problem-walkthroughs': 'Interview & Problem Walkthroughs',
+  graphql: 'GraphQL',
+  'pandas-dataframes': 'Pandas & DataFrames',
+  'business-analytics': 'Business Analytics',
 };
 
 function mistakeLanguageForSkill(skillSlug: string): MistakeDomainLanguage {
   switch (skillSlug) {
     case 'quantitative-aptitude':
+    case 'business-analytics':
       return 'aptitude';
     case 'communication':
     case 'active-listening':
@@ -66,6 +73,10 @@ function mistakeLanguageForSkill(skillSlug: string): MistakeDomainLanguage {
     case 'leadership':
     case 'strategic-prioritization':
       return 'leadership';
+    case 'pandas-dataframes':
+      return 'python';
+    case 'graphql':
+      return 'javascript';
     case 'python':
     case 'sql':
     case 'javascript':
@@ -569,8 +580,33 @@ router.post('/review', requireAuth, async (req: AuthenticatedRequest, res) => {
 
 router.post('/interrupt', requireAuth, async (req: AuthenticatedRequest, res) => {
   const sessionId = String(req.body?.sessionId ?? '').trim();
-  const eventType = String(req.body?.eventType ?? 'fullscreen_exited');
-  const reasonLabel = String(req.body?.reasonLabel ?? 'Assessment session was interrupted.').slice(0, 240);
+  const action = req.body?.action === 'end' ? 'end' : 'pause';
+  const allowedEvents = new Set([
+    'fullscreen_exited',
+    'tab_switched',
+    'window_hidden',
+    'camera_unavailable',
+    'camera_permission_revoked',
+    'presence_unconfirmed',
+    'possible_phone_visible',
+    'multiple_people_visible',
+    'assessment_paused',
+    'assessment_ended',
+  ]);
+  const rawType = String(
+    req.body?.eventType ?? (action === 'end' ? 'assessment_ended' : 'fullscreen_exited')
+  );
+  const eventType = allowedEvents.has(rawType)
+    ? rawType
+    : action === 'end'
+    ? 'assessment_ended'
+    : 'fullscreen_exited';
+  const reasonLabel = String(
+    req.body?.reasonLabel ??
+      (action === 'end'
+        ? 'Assessment ended by learner. All submitted answers were saved.'
+        : 'Assessment session was paused.')
+  ).slice(0, 240);
   const completedQuestions = Math.max(0, Number(req.body?.completedQuestions ?? 0) || 0);
   if (!sessionId) {
     res.status(400).json({ error: 'Missing sessionId.' });
@@ -587,14 +623,17 @@ router.post('/interrupt', requireAuth, async (req: AuthenticatedRequest, res) =>
     res.status(404).json({ error: 'Assessment session not found.' });
     return;
   }
-  if (session.status !== 'completed') {
+  const nowIso = new Date().toISOString();
+  const nextStatus = action === 'end' ? 'ended' : 'interrupted';
+  if (session.status !== 'completed' && session.status !== 'ended') {
     await admin
       .from('assessment_sessions')
       .update({
-        status: 'interrupted',
+        status: nextStatus,
         interruption_count: Number(session.interruption_count ?? 0) + 1,
         last_interruption_reason: reasonLabel,
-        interrupted_at: new Date().toISOString(),
+        interrupted_at: nowIso,
+        ...(action === 'end' ? { completed_at: nowIso } : {}),
       })
       .eq('id', sessionId)
       .eq('user_id', req.userId!);
@@ -607,7 +646,7 @@ router.post('/interrupt', requireAuth, async (req: AuthenticatedRequest, res) =>
     reason_label: reasonLabel,
     completed_questions: completedQuestions,
   });
-  res.json({ ok: true, status: 'interrupted' });
+  res.json({ ok: true, status: nextStatus });
 });
 
 router.post('/observation', requireAuth, async (req: AuthenticatedRequest, res) => {

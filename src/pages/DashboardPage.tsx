@@ -521,10 +521,10 @@ export function DashboardPage() {
                   </Link>
                   {continueTarget.mistakeCount > 0 ? (
                     <Link
-                      to={`/assessment/${continueTarget.skillSlug}?mode=mistakes`}
+                      to={`/answer-history?skill=${continueTarget.skillSlug}`}
                       className="inline-flex items-center justify-center gap-1 rounded-xl border border-amber-500/40 bg-amber-500/10 py-2 text-[11px] font-semibold text-amber-200 hover:bg-amber-500/20"
                     >
-                      <RotateCcw className="h-3 w-3" /> Mistakes ({continueTarget.mistakeCount})
+                      <RotateCcw className="h-3 w-3" /> Answer History
                     </Link>
                   ) : (
                     <Link
@@ -874,8 +874,13 @@ export function DashboardPage() {
         )}
       </section>
 
-      {/* Progress Graph */}
-      <ProgressGraph sessions={sessions} selectedSkills={userSkills} />
+      {/* Progress Graph & Real Saved Metrics */}
+      <ProgressGraph
+        sessions={sessions}
+        answers={answers}
+        studySessions={studySessions}
+        selectedSkills={userSkills}
+      />
 
       {/* Evidence & Confidence Maps */}
       <div className="grid gap-6 lg:grid-cols-2">

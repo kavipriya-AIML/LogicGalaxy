@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Check, Plus, RotateCcw, Search, X } from 'lucide-react';
-import { SKILLS_CATALOG, SKILL_CATEGORIES } from '../data/skillsCatalog';
+import { SKILLS_CATALOG, SKILL_CATEGORIES, normalizeAndResolveSkill } from '../data/skillsCatalog';
 import { getSkillCoverage } from '../data/skillCoverage';
 import { addTrackedSkills, requestSkillContentReview } from '../services/dataService';
 import type { SkillCategory, UserSkill } from '../types';
@@ -67,19 +67,28 @@ export function AddSkillModal({
   };
 
   const handleAddCustom = () => {
-    const name = customInput.trim();
-    if (!name) return;
-    const slug = `custom-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
-    if (!slug || slug === 'custom-') return;
-    if (activeSet.has(slug) || pendingSet.has(slug)) {
-      setCustomNotice(`"${name}" is already registered or selected.`);
+    const resolved = normalizeAndResolveSkill(customInput);
+    if (!resolved) return;
+    if (activeSet.has(resolved.slug) || pendingSet.has(resolved.slug)) {
+      setCustomNotice(`"${resolved.name}" is already registered or selected.`);
       return;
     }
-    setPending((prev) => [...prev, { slug, name, isCustom: true }]);
+    setPending((prev) => [
+      ...prev,
+      { slug: resolved.slug, name: resolved.name, isCustom: resolved.isCustom },
+    ]);
     setCustomInput('');
-    setCustomNotice(
-      `"${name}" added to your selection. Custom skills start with Guided Learning while the scored bank is pending review.`
-    );
+    if (resolved.matchedExisting) {
+      setCustomNotice(
+        resolved.isSupported
+          ? `Matched existing validated skill "${resolved.name}" (5Q + 50Q bank ready to start immediately).`
+          : `Matched existing catalog skill "${resolved.name}" (0/50 scored bank — optional AI Tutor available).`
+      );
+    } else {
+      setCustomNotice(
+        `"${resolved.name}" added as a custom skill. Scored assessment questions are not published yet; optional AI Tutor guidance is available.`
+      );
+    }
   };
 
   const handleSave = async () => {

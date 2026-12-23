@@ -127,8 +127,10 @@ test('TEST H: Skill Switcher, independent SkillCards, Dashboard paused banner, a
   assert.ok(assessmentSrc.includes('Select Skill'));
   assert.ok(assessmentSrc.includes('handleSwitchSkill'));
 
-  assert.ok(cardSrc.includes('Start Skill'));
-  assert.ok(cardSrc.includes('Continue Skill'));
+  assert.ok(cardSrc.includes('Start Initial Assessment'));
+  assert.ok(cardSrc.includes('Continue Assessment'));
+  assert.ok(cardSrc.includes('Start 50 Practice Questions'));
+  assert.ok(cardSrc.includes('Continue Practice'));
   assert.ok(cardSrc.includes('View Progress'));
   assert.ok(cardSrc.includes('Review Answers'));
   assert.ok(cardSrc.includes('Last practiced'));

@@ -379,6 +379,11 @@ export function AssessmentPage() {
   // Sync preflight state on route change; wait for explicit learner preflight confirmation before entering fullscreen
   useEffect(() => {
     pauseRedirectedRef.current = false;
+    // Redirect legacy interactive ?mode=mistakes URLs to the strictly read-only Answer History page
+    if (initialModeParam === 'mistakes') {
+      navigate(`/answer-history?skill=${skillSlug}&status=incorrect`, { replace: true });
+      return;
+    }
     if (!isSupported) {
       setStatus('unavailable');
       setPreflightOpen(false);
@@ -424,7 +429,11 @@ export function AssessmentPage() {
   }, [cameraStream, preflightOpen, focusMode]);
 
   const handleFocusInterrupt = useCallback(
-    (eventType: FocusEventType, reasonLabel: string) => {
+    (
+      eventType: FocusEventType,
+      reasonLabel: string,
+      action: 'pause' | 'end' = 'pause'
+    ) => {
       if (pauseRedirectedRef.current || status === 'completed') return;
       pauseRedirectedRef.current = true;
 
@@ -434,6 +443,7 @@ export function AssessmentPage() {
 
       // 2. Save any unfinished written/numerical response safely before leaving
       if (
+        action === 'pause' &&
         currentQuestion &&
         !isReviewMode &&
         user &&
@@ -454,13 +464,15 @@ export function AssessmentPage() {
       }
 
       const friendlyMessage =
-        eventType === 'fullscreen_exited'
+        action === 'end'
+          ? 'Assessment ended. All submitted answers have been permanently saved and locked.'
+          : eventType === 'fullscreen_exited'
           ? 'Assessment paused because you exited fullscreen. Your progress has been saved.'
           : eventType === 'tab_switched' || eventType === 'window_hidden'
           ? 'Assessment paused because you switched away from the tab. Your progress has been saved.'
           : `${reasonLabel} Your progress has been saved.`;
 
-      // 3. Record neutral pause event, verify save succeeded, stay SIGNED IN, redirect to /dashboard
+      // 3. Record neutral event, verify save succeeded, stay SIGNED IN, redirect to /dashboard
       void (async () => {
         let savedOk = true;
         if (sessionId && user) {
@@ -472,6 +484,7 @@ export function AssessmentPage() {
             eventType,
             reasonLabel,
             completedQuestions: reviewItems.length,
+            action,
           });
         }
         const totalForMode =
@@ -485,9 +498,10 @@ export function AssessmentPage() {
           totalTarget: totalForMode,
           eventType,
           reasonLabel,
+          action,
           message: savedOk
             ? friendlyMessage
-            : `${reasonLabel} We could not confirm saving the pause event due to a network issue — please retry save below.`,
+            : `${reasonLabel} We could not confirm saving the event due to a network issue — please retry save below.`,
           savedOk,
           pausedAt: new Date().toISOString(),
         };
@@ -958,16 +972,16 @@ export function AssessmentPage() {
 
     return (
       <div className="mx-auto max-w-3xl space-y-5 px-4 py-12">
-        <div className="glass-panel space-y-4 rounded-3xl border border-cyan-500/30 p-8 text-center">
-          <span className="inline-block rounded-full border border-cyan-500/40 bg-cyan-500/10 px-3 py-1 text-xs font-semibold text-cyan-200">
-            Guided Learning Available · 0/50 Scored Bank
+        <div className="glass-panel space-y-4 rounded-3xl border border-amber-500/30 p-8 text-center">
+          <span className="inline-block rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-200">
+            0/50 Scored Bank · Questions Not Published Yet
           </span>
           <h1 className="text-2xl font-bold text-white sm:text-3xl">
             {skillItem?.name ?? skillSlug}
           </h1>
           <p className="mx-auto max-w-xl text-sm leading-relaxed text-slate-300">
             {error ??
-              'A reviewed 50-question scored scenario bank for this skill is not published yet. LogicGalaxy never fabricates questions or scores — you can start interactive Guided Learning right now with the Live 3D AI Tutor or practice a related ready skill below.'}
+              'A reviewed 5-question initial assessment and 50-question scored practice bank are not published for this skill yet. LogicGalaxy never fabricates questions or scores — you can practice any ready skill below right now or optionally open the AI Tutor for informal study.'}
           </p>
 
           <div className="flex flex-wrap justify-center gap-3 pt-2">
@@ -985,9 +999,9 @@ export function AssessmentPage() {
                   `Teach me ${skillItem?.name ?? skillSlug} step by step with practical real-world examples.`
                 );
               }}
-              className="glow-cyan inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-violet-500 px-5 py-2.5 text-xs font-bold text-white shadow-lg hover:brightness-110"
+              className="inline-flex items-center gap-2 rounded-xl border border-violet-500/45 bg-violet-500/15 px-5 py-2.5 text-xs font-bold text-violet-100 hover:bg-violet-500/25"
             >
-              <Bot className="h-4 w-4" /> Start Guided Learning with Live AI Tutor
+              <Bot className="h-4 w-4" /> Ask AI Tutor (Optional Study)
             </button>
             <Link
               to="/live-tutor"
@@ -1138,13 +1152,14 @@ export function AssessmentPage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="space-y-0.5">
                 <div className="font-semibold text-amber-100">
-                  {focusMonitor.phoneReminder.message}
+                  Possible Phone Detected — {focusMonitor.phoneReminder.message}
                 </div>
                 <div className="text-[11px] text-amber-200/80">
-                  Uncertain local camera observation — never treated as cheating and will not log you out.
+                  Uncertain local camera observation (cannot detect devices outside the camera field
+                  of view). Never treated as proof of cheating and will not log you out.
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={focusMonitor.recheckPhoneReminder}
@@ -1157,7 +1172,21 @@ export function AssessmentPage() {
                   onClick={focusMonitor.dismissPhoneReminder}
                   className="rounded-lg border border-slate-600 bg-space-950 px-2.5 py-1 text-[11px] font-semibold text-slate-200 hover:border-amber-400"
                 >
-                  Dismiss
+                  Not a Phone / Dismiss
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    focusMonitor.stopAllCameraTracks();
+                    handleFocusInterrupt(
+                      'assessment_ended',
+                      'Learner confirmed using another device — assessment ended and submitted answers saved.',
+                      'end'
+                    );
+                  }}
+                  className="rounded-lg border border-rose-400/60 bg-rose-500/20 px-2.5 py-1 text-[11px] font-semibold text-rose-100 hover:bg-rose-500/30"
+                >
+                  I Used Another Device · End &amp; Save
                 </button>
               </div>
             </div>
@@ -1238,8 +1267,21 @@ export function AssessmentPage() {
                   ) : (
                     <Camera className="h-3 w-3" />
                   )}
-                  <span>{focusMonitor.presenceStatusLabel}</span>
+                  <span>
+                    {focusMonitor.presenceStatus === 'face_detected'
+                      ? `${focusMonitor.presenceStatusLabel} · Face Visible`
+                      : focusMonitor.presenceStatus === 'face_not_detected'
+                      ? `${focusMonitor.presenceStatusLabel} · Face Outside Camera View`
+                      : focusMonitor.presenceStatus === 'detector_unavailable'
+                      ? `${focusMonitor.presenceStatusLabel} · Detection Unavailable`
+                      : focusMonitor.presenceStatusLabel}
+                  </span>
                 </span>
+                {cameraPreviewPlaying && (
+                  <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-200">
+                    Camera Active
+                  </span>
+                )}
                 {cameraLabel && (
                   <span className="text-[11px] text-slate-300">{cameraLabel}</span>
                 )}
@@ -1371,17 +1413,12 @@ export function AssessmentPage() {
           >
             Practice ({practiceBankTotal}Q)
           </button>
-          <button
-            type="button"
-            onClick={() => void beginSession('mistakes', true)}
-            className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
-              mode === 'mistakes'
-                ? 'border-amber-400 bg-amber-500/20 text-amber-200'
-                : 'border-slate-700 text-slate-300 hover:text-white'
-            }`}
+          <Link
+            to={`/answer-history?skill=${skillSlug}`}
+            className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/20"
           >
-            Mistakes
-          </button>
+            Answer History
+          </Link>
           <Link
             to={`/skills/${skillSlug}`}
             className="rounded-xl border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:border-cyan-400 hover:text-white"
@@ -1570,11 +1607,29 @@ export function AssessmentPage() {
           </div>
 
           <div className="flex flex-wrap gap-3 pt-2">
+            {!isPracticeLike ? (
+              <button
+                type="button"
+                onClick={() => void beginSession('practice', false)}
+                className="glow-cyan inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-violet-500 px-6 py-2.5 text-sm font-bold text-white shadow-lg hover:brightness-110"
+              >
+                <span>Continue to 50 Practice Questions</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void beginSession('practice', true)}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-cyan-500 to-violet-500 px-5 py-2.5 text-sm font-bold text-white"
+              >
+                <RotateCcw className="h-4 w-4" /> Start New Practice
+              </button>
+            )}
             {reviewItems.length > 0 && (
               <button
                 type="button"
                 onClick={() => openCompletedReview(false)}
-                className="rounded-xl bg-gradient-to-r from-cyan-500 to-violet-500 px-5 py-2.5 text-sm font-bold text-white"
+                className="rounded-xl border border-cyan-500/45 bg-cyan-500/15 px-5 py-2.5 text-sm font-bold text-cyan-100 hover:bg-cyan-500/25"
               >
                 Review All Questions
               </button>
@@ -1590,17 +1645,10 @@ export function AssessmentPage() {
             )}
             <Link
               to={`/skills/${skillSlug}`}
-              className="rounded-xl border border-cyan-500/40 bg-cyan-500/10 px-5 py-2.5 text-sm font-semibold text-cyan-200 hover:bg-cyan-500/20"
+              className="rounded-xl border border-slate-700 bg-space-900 px-5 py-2.5 text-sm font-semibold text-slate-200 hover:border-cyan-400"
             >
               View Skill Progress
             </Link>
-            <button
-              type="button"
-              onClick={() => void beginSession('practice', true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-space-900 px-4 py-2.5 text-sm font-semibold text-slate-200 hover:border-cyan-400"
-            >
-              <RotateCcw className="h-4 w-4" /> Start New Practice
-            </button>
           </div>
         </div>
       )}

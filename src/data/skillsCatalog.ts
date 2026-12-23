@@ -33,6 +33,9 @@ export const PRIORITY_SUPPORTED_SLUGS = [
   'active-listening',
   'strategic-prioritization',
   'interview-problem-walkthroughs',
+  'graphql',
+  'pandas-dataframes',
+  'business-analytics',
 ] as const;
 
 const FEATURED_PLANETS: Record<
@@ -173,6 +176,30 @@ const FEATURED_PLANETS: Record<
     isSupported: true,
     isFeatured: false,
     description: 'Clarifying scope, decomposing investigations, articulating trade-offs, and impact stories.',
+  },
+  graphql: {
+    planetName: 'API Graph Station',
+    planetTheme: 'Schema observatory for queries, mutations, nested fields, resolvers, and error paths.',
+    accentColor: '#e879f9',
+    isSupported: true,
+    isFeatured: false,
+    description: 'Typed schemas, nested queries, mutations, variables, resolvers, and DataLoader batching.',
+  },
+  'pandas-dataframes': {
+    planetName: 'DataFrame Foundry',
+    planetTheme: 'Tabular transformation lab for filtering, grouping, cleaning, and merging datasets.',
+    accentColor: '#06b6d4',
+    isSupported: true,
+    isFeatured: false,
+    description: 'Filtering, groupby aggregations, missing values, sorting, merges, and tabular analysis.',
+  },
+  'business-analytics': {
+    planetName: 'Insight & Strategy Deck',
+    planetTheme: 'Executive analytics deck for revenue, margins, customer cohorts, and ROI trade-offs.',
+    accentColor: '#10b981',
+    isSupported: true,
+    isFeatured: false,
+    description: 'Sales, expenses, profit margins, customer retention, trend analysis, and business decisions.',
   },
 };
 
@@ -411,3 +438,110 @@ export const SKILLS_CATALOG: SkillItem[] = RAW_SKILLS.filter((raw) => {
 
 export const FEATURED_SKILL_PLANETS = SKILLS_CATALOG.filter((s) => s.isFeatured);
 export const SUPPORTED_SKILLS = SKILLS_CATALOG.filter((s) => s.isSupported);
+
+const SKILL_ALIASES: Record<string, string> = {
+  js: 'javascript',
+  'java script': 'javascript',
+  node: 'node-js-express',
+  nodejs: 'node-js-express',
+  py: 'python',
+  python3: 'python',
+  pandas: 'pandas-dataframes',
+  dataframe: 'pandas-dataframes',
+  dataframes: 'pandas-dataframes',
+  'pandas and dataframes': 'pandas-dataframes',
+  'pandas & dataframes': 'pandas-dataframes',
+  gql: 'graphql',
+  'graph ql': 'graphql',
+  graphql: 'graphql',
+  ba: 'business-analytics',
+  'business analysis': 'business-analysis',
+  'business analytics': 'business-analytics',
+  aptitude: 'quantitative-aptitude',
+  'quant aptitude': 'quantitative-aptitude',
+  quant: 'quantitative-aptitude',
+  logic: 'logical-reasoning',
+  reasoning: 'logical-reasoning',
+  comm: 'communication',
+  comms: 'communication',
+  sql: 'sql',
+  dbms: 'sql',
+  excel: 'spreadsheet-modeling-excel-sheets',
+  'google sheets': 'spreadsheet-modeling-excel-sheets',
+  sheets: 'spreadsheet-modeling-excel-sheets',
+  'digital marketing': 'digital-marketing-fundamentals',
+  'public speaking': 'public-speaking-presentations',
+  cybersecurity: 'cybersecurity-fundamentals',
+  ml: 'machine-learning',
+  ai: 'artificial-intelligence',
+  ds: 'data-science',
+  'data analytics': 'data-science',
+  figma: 'figma',
+  'time mgmt': 'time-management',
+  'problem-solving': 'problem-solving',
+  'problem solving': 'problem-solving',
+};
+
+export interface NormalizedSkillMatch {
+  slug: string;
+  name: string;
+  isCustom: boolean;
+  isSupported: boolean;
+  matchedExisting: boolean;
+  matchedFromAlias: boolean;
+}
+
+/**
+ * Normalizes a user-entered skill name and checks for exact slug, exact name,
+ * or common alias matches in SKILLS_CATALOG so existing validated question banks
+ * are always reused instead of creating dead-end custom-* duplicates.
+ */
+export function normalizeAndResolveSkill(input: string): NormalizedSkillMatch | null {
+  const cleaned = input.trim().replace(/\s+/g, ' ');
+  if (!cleaned) return null;
+
+  const lower = cleaned.toLowerCase();
+  const normalizedSlug = slugify(cleaned);
+
+  // 1. Exact slug or name match
+  const exact = SKILLS_CATALOG.find(
+    (s) => s.slug === normalizedSlug || s.name.toLowerCase() === lower
+  );
+  if (exact) {
+    return {
+      slug: exact.slug,
+      name: exact.name,
+      isCustom: false,
+      isSupported: exact.isSupported,
+      matchedExisting: true,
+      matchedFromAlias: false,
+    };
+  }
+
+  // 2. Alias match (e.g., "Pandas" -> pandas-dataframes, "Aptitude" -> quantitative-aptitude)
+  const aliasSlug = SKILL_ALIASES[lower];
+  if (aliasSlug) {
+    const aliasMatch = SKILLS_CATALOG.find((s) => s.slug === aliasSlug);
+    if (aliasMatch) {
+      return {
+        slug: aliasMatch.slug,
+        name: aliasMatch.name,
+        isCustom: false,
+        isSupported: aliasMatch.isSupported,
+        matchedExisting: true,
+        matchedFromAlias: true,
+      };
+    }
+  }
+
+  // 3. Genuinely new custom skill
+  const customSlug = `custom-${normalizedSlug}`;
+  return {
+    slug: customSlug,
+    name: cleaned,
+    isCustom: true,
+    isSupported: false,
+    matchedExisting: false,
+    matchedFromAlias: false,
+  };
+}

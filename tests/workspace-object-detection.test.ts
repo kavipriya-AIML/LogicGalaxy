@@ -156,21 +156,22 @@ test('local EfficientDet-Lite0 model exists and UI enforces neutral messages, Te
   assert.equal(hookSrc.includes('signOut'), false);
   assert.equal(hookSrc.includes('fetch('), false);
 
-  // Preflight includes Test Detection, honest field-of-view disclosure, and detector cleanup
-  assert.ok(preflightSrc.includes('Test Detection'));
+  // Preflight includes Test Camera Detection, honest field-of-view disclosure, and detector cleanup
+  assert.ok(preflightSrc.includes('Test Camera Detection'));
   assert.ok(preflightSrc.includes('Stop Detection Test'));
   assert.ok(preflightSrc.includes('field of view'));
   assert.ok(preflightSrc.includes('stopDetectionTest'));
   assert.ok(preflightSrc.includes('no biometric templates') || preflightSrc.includes('screenshots or biometric templates'));
 
-  // AssessmentPage shows neutral dismissible reminder & logs metadata without logout
+  // AssessmentPage shows neutral dismissible reminder, device confirmation end flow, & logs metadata without logout
   assert.ok(assessSrc.includes('focusMonitor.phoneReminder'));
-  assert.ok(assessSrc.includes('Dismiss'));
+  assert.ok(assessSrc.includes('Not a Phone / Dismiss'));
+  assert.ok(assessSrc.includes('I Used Another Device · End &amp; Save'));
   assert.ok(assessSrc.includes('Re-check'));
   assert.ok(assessSrc.includes('recordWorkspaceObservation'));
 
   // Session history describes uncertain observations and stays clearable
-  assert.ok(histSrc.includes('uncertain observations'));
+  assert.ok(/observations are uncertain/i.test(histSrc));
   assert.ok(histSrc.includes('Clear Focus Events'));
 
   // Migration 012 allows the two new neutral observation event types

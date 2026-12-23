@@ -142,20 +142,20 @@ export function SkillDetailPage() {
             <span>{metrics.practiceUniqueAnswered > 0 ? 'Continue Skill' : 'Start Practice'}</span>
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
-          {metrics.practiceUniqueAnswered > 0 && (
+          {metrics.totalAnswered > 0 && (
             <Link
-              to={`/assessment/${skillSlug}?mode=practice`}
+              to={`/answer-history?skill=${skillSlug}`}
               className="rounded-xl border border-slate-700 bg-space-900 px-4 py-2 text-xs font-semibold text-slate-200 hover:border-cyan-400"
             >
-              Review Answers
+              Answer History (Read-Only)
             </Link>
           )}
           {metrics.mistakeCount > 0 && (
             <Link
-              to={`/assessment/${skillSlug}?mode=mistakes`}
+              to={`/answer-history?skill=${skillSlug}&status=incorrect`}
               className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2 text-xs font-bold text-amber-200 hover:bg-amber-500/20"
             >
-              <RotateCcw className="h-3.5 w-3.5" /> Revisit Mistakes ({metrics.mistakeCount})
+              <RotateCcw className="h-3.5 w-3.5" /> Review Results ({metrics.mistakeCount} Incorrect)
             </Link>
           )}
           {coverage?.labRoute && (

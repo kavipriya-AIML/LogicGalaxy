@@ -14,10 +14,13 @@ import { DATA_SCIENCE_PRACTICE_KEYS } from './dataScience.js';
 import { ACTIVE_LISTENING_ALL_KEYS } from './activeListening.js';
 import { STRATEGIC_PRIORITIZATION_ALL_KEYS } from './strategicPrioritization.js';
 import { INTERVIEW_WALKTHROUGHS_ALL_KEYS } from './interviewWalkthroughs.js';
+import { GRAPHQL_ALL_KEYS } from './graphql.js';
+import { PANDAS_ALL_KEYS } from './pandasDataframes.js';
+import { BUSINESS_ANALYTICS_ALL_KEYS } from './businessAnalytics.js';
 
 /**
- * Authoritative server-side answer keys for all 750 practice questions
- * across the 15 supported skills (plus 15 diagnostic keys for the 3 newly added skills).
+ * Authoritative server-side answer keys for all 900 practice questions
+ * across the 18 supported skills (plus 30 diagnostic keys for the 6 newly expanded skills).
  * NEVER bundle into the frontend build.
  */
 export const ALL_PRACTICE_KEYS: Record<string, ServerQuestionAnswerKey> = {
@@ -36,4 +39,7 @@ export const ALL_PRACTICE_KEYS: Record<string, ServerQuestionAnswerKey> = {
   ...ACTIVE_LISTENING_ALL_KEYS,
   ...STRATEGIC_PRIORITIZATION_ALL_KEYS,
   ...INTERVIEW_WALKTHROUGHS_ALL_KEYS,
+  ...GRAPHQL_ALL_KEYS,
+  ...PANDAS_ALL_KEYS,
+  ...BUSINESS_ANALYTICS_ALL_KEYS,
 };

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Check, Plus, Search, Send, Sparkles } from 'lucide-react';
-import { SKILLS_CATALOG, SKILL_CATEGORIES } from '../data/skillsCatalog';
+import { SKILLS_CATALOG, SKILL_CATEGORIES, normalizeAndResolveSkill } from '../data/skillsCatalog';
 import { COURSES_CATALOG } from '../data/coursesCatalog';
 import {
   getContentReviewRequests,
@@ -97,11 +97,20 @@ export function OnboardingPage() {
   };
 
   const addCustomSkill = () => {
-    const trimmed = customSkill.trim();
-    if (!trimmed) return;
-    const slug = `custom-${trimmed.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
-    if (!selectedSkills.some((s) => s.slug === slug)) {
-      setSelectedSkills((prev) => [...prev, { slug, name: trimmed, isCustom: true }]);
+    const resolved = normalizeAndResolveSkill(customSkill);
+    if (!resolved) return;
+    if (!selectedSkills.some((s) => s.slug === resolved.slug)) {
+      setSelectedSkills((prev) => [
+        ...prev,
+        { slug: resolved.slug, name: resolved.name, isCustom: resolved.isCustom },
+      ]);
+    }
+    if (resolved.matchedExisting) {
+      setReviewNotice(
+        resolved.isSupported
+          ? `Matched "${resolved.name}" — 5Q Initial Assessment + 50Q Practice Bank ready immediately!`
+          : `Matched catalog skill "${resolved.name}" (0/50 scored bank pending review).`
+      );
     }
     setCustomSkill('');
   };

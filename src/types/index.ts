@@ -224,6 +224,8 @@ export type FocusEventType =
   | 'presence_unconfirmed'
   | 'possible_phone_visible'
   | 'multiple_people_visible'
+  | 'assessment_paused'
+  | 'assessment_ended'
   | 'session_resumed';
 
 export interface AssessmentFocusEvent {
@@ -360,7 +362,7 @@ export interface AssessmentSession {
   id: string;
   skillSlug: string;
   mode: 'initial' | 'adaptive' | 'practice' | 'mistakes';
-  status: 'in_progress' | 'completed' | 'abandoned' | 'interrupted';
+  status: 'in_progress' | 'completed' | 'abandoned' | 'interrupted' | 'ended';
   score: number | null;
   estimatedLevel: SkillLevel;
   explanation: string | null;

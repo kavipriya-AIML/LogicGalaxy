@@ -11,10 +11,10 @@ import { selectNextQuestion, estimateSkillLevel } from '../shared/adaptiveEngine
 import { analyzeMistake } from '../shared/mistakeDetective.js';
 import { validateGeneratedScenario, generateValidatedScenario } from '../backend/src/ai/scenarioGenerator.js';
 
-test('14 skill categories and 110+ skills with exact 15 ready assessments', () => {
+test('14 skill categories and 110+ skills with exact 18 ready assessments', () => {
   assert.equal(SKILL_CATEGORIES.length, 14);
   assert.ok(SKILLS_CATALOG.length >= 114, `Expected >=114 skills, got ${SKILLS_CATALOG.length}`);
-  assert.equal(SUPPORTED_SKILLS.length, 15);
+  assert.equal(SUPPORTED_SKILLS.length, 18);
 
   const expectedReady = [
     'python',
@@ -32,6 +32,9 @@ test('14 skill categories and 110+ skills with exact 15 ready assessments', () =
     'active-listening',
     'strategic-prioritization',
     'interview-problem-walkthroughs',
+    'graphql',
+    'pandas-dataframes',
+    'business-analytics',
   ];
   for (const slug of expectedReady) {
     assert.equal(SKILL_COVERAGE_MAP[slug]?.assessmentAvailable, true, `${slug} should be ready`);

@@ -60,6 +60,9 @@ const LAB_ROUTE_BY_SLUG: Record<string, string> = {
   'active-listening': '/labs/communication',
   'strategic-prioritization': '/labs/leadership',
   'interview-problem-walkthroughs': '/labs/communication',
+  graphql: '/missions?skill=javascript',
+  'pandas-dataframes': '/labs/quantitative-aptitude',
+  'business-analytics': '/labs/quantitative-aptitude',
 };
 
 export function getDistrictNameForSkill(slug: string, name: string, category: SkillCategory): string {

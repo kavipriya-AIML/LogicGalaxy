@@ -1808,16 +1808,20 @@ export async function recordSessionInterruption(params: {
   eventType: FocusEventType;
   reasonLabel: string;
   completedQuestions: number;
+  action?: 'pause' | 'end';
 }): Promise<boolean> {
+  const action = params.action === 'end' ? 'end' : 'pause';
   if (params.isSandbox || !isSupabaseConfigured) {
     try {
       const store = readSandboxStore();
       const sess = store.assessmentSessions.find((s) => s.id === params.sessionId);
-      if (sess && sess.status !== 'completed') {
-        sess.status = 'interrupted';
+      const nowIso = new Date().toISOString();
+      if (sess && sess.status !== 'completed' && sess.status !== 'ended') {
+        sess.status = action === 'end' ? 'ended' : 'interrupted';
         sess.interruptionCount = (sess.interruptionCount ?? 0) + 1;
         sess.lastInterruptionReason = params.reasonLabel;
-        sess.interruptedAt = new Date().toISOString();
+        sess.interruptedAt = nowIso;
+        if (action === 'end') sess.completedAt = nowIso;
       }
       const events = store.focusEvents ?? [];
       events.unshift({
@@ -1827,7 +1831,7 @@ export async function recordSessionInterruption(params: {
         eventType: params.eventType,
         reasonLabel: params.reasonLabel,
         completedQuestions: params.completedQuestions,
-        createdAt: new Date().toISOString(),
+        createdAt: nowIso,
       });
       store.focusEvents = events;
       writeSandboxStore(store);
@@ -1843,6 +1847,7 @@ export async function recordSessionInterruption(params: {
       eventType: params.eventType,
       reasonLabel: params.reasonLabel,
       completedQuestions: params.completedQuestions,
+      action,
     });
     return true;
   } catch {

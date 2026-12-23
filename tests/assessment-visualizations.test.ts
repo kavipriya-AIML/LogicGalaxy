@@ -10,8 +10,8 @@ import assessmentsRouter from '../backend/src/routes/assessments.js';
 const require = createRequire(import.meta.url);
 const express = require('../backend/node_modules/express');
 
-test('all 825 questions have scenarios, valid visualizations, accessible descriptions, and zero leaked answers', () => {
-  assert.equal(QUESTIONS_DATA.length, 825);
+test('all 990 questions have scenarios, valid visualizations, accessible descriptions, and zero leaked answers', () => {
+  assert.equal(QUESTIONS_DATA.length, 990);
 
   for (const q of QUESTIONS_DATA) {
     assert.ok(q.scenario && q.scenario.trim().length > 10, `Missing scenario on ${q.id}`);

@@ -23,6 +23,18 @@ import {
   INTERVIEW_WALKTHROUGHS_DIAGNOSTIC_QUESTIONS,
   INTERVIEW_WALKTHROUGHS_PRACTICE_QUESTIONS,
 } from './interviewWalkthroughs';
+import {
+  GRAPHQL_DIAGNOSTIC_QUESTIONS,
+  GRAPHQL_PRACTICE_QUESTIONS,
+} from './graphql';
+import {
+  PANDAS_DIAGNOSTIC_QUESTIONS,
+  PANDAS_PRACTICE_QUESTIONS,
+} from './pandasDataframes';
+import {
+  BUSINESS_ANALYTICS_DIAGNOSTIC_QUESTIONS,
+  BUSINESS_ANALYTICS_PRACTICE_QUESTIONS,
+} from './businessAnalytics';
 
 export {
   LOGICAL_REASONING_PRACTICE_QUESTIONS,
@@ -43,6 +55,12 @@ export {
   STRATEGIC_PRIORITIZATION_PRACTICE_QUESTIONS,
   INTERVIEW_WALKTHROUGHS_DIAGNOSTIC_QUESTIONS,
   INTERVIEW_WALKTHROUGHS_PRACTICE_QUESTIONS,
+  GRAPHQL_DIAGNOSTIC_QUESTIONS,
+  GRAPHQL_PRACTICE_QUESTIONS,
+  PANDAS_DIAGNOSTIC_QUESTIONS,
+  PANDAS_PRACTICE_QUESTIONS,
+  BUSINESS_ANALYTICS_DIAGNOSTIC_QUESTIONS,
+  BUSINESS_ANALYTICS_PRACTICE_QUESTIONS,
 };
 
 /**
@@ -52,12 +70,15 @@ export const NEW_SKILL_DIAGNOSTIC_QUESTIONS: PublicQuestion[] = [
   ...ACTIVE_LISTENING_DIAGNOSTIC_QUESTIONS,
   ...STRATEGIC_PRIORITIZATION_DIAGNOSTIC_QUESTIONS,
   ...INTERVIEW_WALKTHROUGHS_DIAGNOSTIC_QUESTIONS,
+  ...GRAPHQL_DIAGNOSTIC_QUESTIONS,
+  ...PANDAS_DIAGNOSTIC_QUESTIONS,
+  ...BUSINESS_ANALYTICS_DIAGNOSTIC_QUESTIONS,
 ];
 
 /**
- * All 750 reviewed scenario-based practice questions across the 15 supported skills
+ * All 900 reviewed scenario-based practice questions across the 18 supported skills
  * (50 distinct practice questions per skill: 15 easy, 20 medium, 15 hard).
- * Strictly separate from the 75 diagnostic questions (5 per skill, isInitial: true).
+ * Strictly separate from the 90 diagnostic questions (5 per skill, isInitial: true).
  * Zero answer keys are bundled here — authoritative keys live strictly on the server.
  */
 export const ALL_PRACTICE_QUESTIONS: PublicQuestion[] = [
@@ -76,4 +97,7 @@ export const ALL_PRACTICE_QUESTIONS: PublicQuestion[] = [
   ...ACTIVE_LISTENING_PRACTICE_QUESTIONS,
   ...STRATEGIC_PRIORITIZATION_PRACTICE_QUESTIONS,
   ...INTERVIEW_WALKTHROUGHS_PRACTICE_QUESTIONS,
+  ...GRAPHQL_PRACTICE_QUESTIONS,
+  ...PANDAS_PRACTICE_QUESTIONS,
+  ...BUSINESS_ANALYTICS_PRACTICE_QUESTIONS,
 ];

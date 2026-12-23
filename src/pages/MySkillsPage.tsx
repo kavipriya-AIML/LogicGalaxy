@@ -217,25 +217,34 @@ export function MySkillsPage() {
                   <div className="flex flex-wrap gap-2">
                     {isSupported ? (
                       <Link
-                        to={continueRoute}
+                        to={
+                          metrics.practiceBankTotal > 0 &&
+                          metrics.practiceUniqueAnswered >= metrics.practiceBankTotal
+                            ? `/assessment/${us.skillSlug}?mode=practice&review=1`
+                            : continueRoute
+                        }
                         className="inline-flex items-center gap-1 rounded-lg bg-gradient-to-r from-cyan-500 to-violet-500 px-3 py-1.5 text-xs font-bold text-white"
                       >
                         <span>
-                          {metrics.totalAnswered === 0
-                            ? 'Start Skill'
-                            : metrics.diagnosticCompleted
-                            ? 'Continue Practice'
-                            : 'Continue Skill'}
+                          {metrics.totalAnswered === 0 && !metrics.diagnosticCompleted
+                            ? 'Start Initial Assessment'
+                            : !metrics.diagnosticCompleted
+                            ? 'Continue Assessment'
+                            : metrics.practiceBankTotal > 0 &&
+                              metrics.practiceUniqueAnswered >= metrics.practiceBankTotal
+                            ? 'Review Answers'
+                            : metrics.practiceUniqueAnswered === 0
+                            ? 'Start 50 Practice Questions'
+                            : 'Continue Practice'}
                         </span>
                         <ArrowRight className="h-3.5 w-3.5" />
                       </Link>
                     ) : (
                       <Link
                         to={`/assessment/${us.skillSlug}`}
-                        className="inline-flex items-center gap-1 rounded-lg bg-cyan-500/20 px-3 py-1.5 text-xs font-semibold text-cyan-200 ring-1 ring-cyan-500/40 hover:bg-cyan-500/30"
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-space-950 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-amber-400"
                       >
-                        <span>Start Guided Learning</span>
-                        <ArrowRight className="h-3.5 w-3.5" />
+                        <span>0/50 Bank Details</span>
                       </Link>
                     )}
                     <button

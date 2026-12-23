@@ -66,20 +66,30 @@ export function SkillCard({
 }: SkillCardProps) {
   const detailsUrl = `/skills/${skill.slug}`;
   const hasStarted = totalAnswered > 0 || practiceUniqueAnswered > 0 || diagnosticCompleted;
+  const allPracticeCompleted =
+    practiceBankTotal > 0 && practiceUniqueAnswered >= practiceBankTotal;
   const derivedStatus: SkillCardStatus =
     sessionStatus ??
-    (practiceUniqueAnswered >= practiceBankTotal && practiceBankTotal > 0
+    (allPracticeCompleted
       ? 'completed'
       : hasStarted
       ? 'in_progress'
       : 'not_started');
 
   const primaryMode = diagnosticCompleted ? 'practice' : 'initial';
+  const primaryTo = allPracticeCompleted
+    ? `/assessment/${skill.slug}?mode=practice&review=1`
+    : `/assessment/${skill.slug}?mode=${primaryMode}`;
   const primaryLabel = !hasStarted
-    ? 'Start Skill'
-    : diagnosticCompleted
-    ? 'Continue Practice'
-    : 'Continue Skill';
+    ? 'Start Initial Assessment'
+    : !diagnosticCompleted
+    ? 'Continue Assessment'
+    : allPracticeCompleted
+    ? 'Review Answers'
+    : practiceUniqueAnswered === 0
+    ? 'Start 50 Practice Questions'
+    : 'Continue Practice';
+
   const progressPct =
     practiceBankTotal > 0
       ? Math.min(100, Math.round((practiceUniqueAnswered / practiceBankTotal) * 100))
@@ -108,11 +118,11 @@ export function SkillCard({
                   </span>
                 ) : (
                   <>
-                    <span className="rounded-md border border-cyan-500/35 bg-cyan-500/10 px-2 py-0.5 font-semibold text-cyan-200">
-                      Guided Learning
-                    </span>
-                    <span className="rounded-md border border-slate-700 bg-space-950 px-2 py-0.5 font-medium text-slate-400">
+                    <span className="rounded-md border border-slate-700 bg-space-950 px-2 py-0.5 font-semibold text-slate-300">
                       0/50 Scored Bank
+                    </span>
+                    <span className="rounded-md border border-amber-500/35 bg-amber-500/10 px-2 py-0.5 font-medium text-amber-200">
+                      Bank Pending
                     </span>
                   </>
                 )}
@@ -141,7 +151,7 @@ export function SkillCard({
                 reducedMotion={reducedMotion}
               />
             ) : (
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-cyan-500/30 bg-space-950 text-xs font-bold text-cyan-300">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-slate-700 bg-space-950 text-xs font-bold text-slate-300">
                 {skill.name.slice(0, 2).toUpperCase()}
               </div>
             )}
@@ -156,7 +166,7 @@ export function SkillCard({
                   {diagnosticCompleted
                     ? `Practice: ${practiceUniqueAnswered}/${practiceBankTotal} completed`
                     : hasStarted
-                    ? 'Diagnostic in progress'
+                    ? 'Initial assessment in progress'
                     : 'Estimated proficiency'}
                 </span>
                 <span className="font-semibold text-white">
@@ -204,8 +214,8 @@ export function SkillCard({
           </div>
         ) : (
           <p className="mt-3 text-xs leading-relaxed text-slate-400">
-            A reviewed 50-question scored bank is not published yet. Start Guided Learning with the
-            AI Tutor now or practice related ready skills.
+            Scored assessment questions are not published for this skill yet. You can study with
+            the optional AI Tutor or request bank prioritization below.
           </p>
         )}
       </div>
@@ -214,11 +224,11 @@ export function SkillCard({
         {skill.isSupported ? (
           <div className="flex flex-wrap gap-2">
             <Link
-              to={`/assessment/${skill.slug}?mode=${primaryMode}`}
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-cyan-500/20 px-3 py-2 text-xs font-semibold text-cyan-200 ring-1 ring-cyan-500/40 hover:bg-cyan-500/30"
+              to={primaryTo}
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-cyan-500/20 px-3 py-2 text-center text-xs font-semibold text-cyan-200 ring-1 ring-cyan-500/40 hover:bg-cyan-500/30"
             >
               <span>{primaryLabel}</span>
-              <ArrowRight className="h-3.5 w-3.5" />
+              <ArrowRight className="h-3.5 w-3.5 shrink-0" />
             </Link>
             <Link
               to={detailsUrl}
@@ -235,7 +245,7 @@ export function SkillCard({
                 <Bot className="h-3.5 w-3.5" /> Ask AI Tutor
               </button>
             )}
-            {hasStarted && (
+            {hasStarted && !allPracticeCompleted && (
               <Link
                 to={`/assessment/${skill.slug}?mode=${primaryMode}&review=1`}
                 className="w-full rounded-xl border border-violet-500/35 bg-violet-500/10 py-1.5 text-center text-[11px] font-semibold text-violet-200 hover:bg-violet-500/20"
@@ -245,10 +255,10 @@ export function SkillCard({
             )}
             {mistakeCount > 0 && (
               <Link
-                to={`/assessment/${skill.slug}?mode=mistakes`}
+                to={`/answer-history?skill=${skill.slug}&status=incorrect`}
                 className="w-full rounded-xl border border-amber-500/35 bg-amber-500/10 py-1.5 text-center text-[11px] font-semibold text-amber-200 hover:bg-amber-500/20"
               >
-                Revisit {mistakeCount} Mistake{mistakeCount === 1 ? '' : 's'}
+                Answer History ({mistakeCount} Incorrect · Read-Only)
               </Link>
             )}
             {!mistakeCount && !hasStarted && labRoute && (
@@ -262,28 +272,21 @@ export function SkillCard({
           </div>
         ) : (
           <div className="flex flex-wrap gap-2">
-            <Link
-              to={`/assessment/${skill.slug}`}
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-cyan-500/20 px-3 py-2 text-xs font-semibold text-cyan-200 ring-1 ring-cyan-500/40 hover:bg-cyan-500/30"
-            >
-              <span>Start Guided Learning</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
+            {onAskTutor && (
+              <button
+                type="button"
+                onClick={onAskTutor}
+                className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-violet-500/40 bg-violet-500/15 px-3 py-2 text-xs font-semibold text-violet-100 hover:bg-violet-500/25"
+              >
+                <Bot className="h-3.5 w-3.5" /> Ask AI Tutor
+              </button>
+            )}
             <Link
               to={detailsUrl}
               className="rounded-xl border border-slate-700 bg-space-900 px-3 py-2 text-xs font-medium text-slate-200 hover:border-violet-400/50"
             >
               View Progress
             </Link>
-            {onAskTutor && (
-              <button
-                type="button"
-                onClick={onAskTutor}
-                className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-violet-500/35 bg-violet-500/10 py-1.5 text-[11px] font-semibold text-violet-200 hover:bg-violet-500/20"
-              >
-                <Bot className="h-3.5 w-3.5" /> Ask AI Tutor
-              </button>
-            )}
             {onRequestReview && (
               <button
                 type="button"
@@ -294,12 +297,12 @@ export function SkillCard({
                 {reviewRequested ? (
                   <>
                     <Clock className="h-3 w-3 text-emerald-300" />
-                    <span>Review Requested</span>
+                    <span>Bank Requested</span>
                   </>
                 ) : (
                   <>
                     <Send className="h-3 w-3" />
-                    <span>Request Assessment</span>
+                    <span>Request Scored Bank</span>
                   </>
                 )}
               </button>

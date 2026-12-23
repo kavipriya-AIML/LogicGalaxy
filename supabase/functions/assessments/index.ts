@@ -80,6 +80,9 @@ const SUPPORTED_SLUGS = new Set([
   'active-listening',
   'strategic-prioritization',
   'interview-problem-walkthroughs',
+  'graphql',
+  'pandas-dataframes',
+  'business-analytics',
 ]);
 
 const SKILL_NAMES: Record<string, string> = {
@@ -98,6 +101,9 @@ const SKILL_NAMES: Record<string, string> = {
   'active-listening': 'Active Listening',
   'strategic-prioritization': 'Strategic Prioritization',
   'interview-problem-walkthroughs': 'Interview & Problem Walkthroughs',
+  graphql: 'GraphQL',
+  'pandas-dataframes': 'Pandas & DataFrames',
+  'business-analytics': 'Business Analytics',
 };
 
 const WEIGHT: Record<Difficulty, number> = { easy: 1.0, medium: 1.5, hard: 2.0 };
@@ -1520,8 +1526,10 @@ Deno.serve(async (req: Request) => {
       eventType?: string;
       reasonLabel?: string;
       completedQuestions?: number;
+      action?: 'pause' | 'end';
     };
     const sessionId = String(body.sessionId ?? '').trim();
+    const action = body.action === 'end' ? 'end' : 'pause';
     const allowedEvents = new Set([
       'fullscreen_exited',
       'tab_switched',
@@ -1529,11 +1537,22 @@ Deno.serve(async (req: Request) => {
       'camera_unavailable',
       'camera_permission_revoked',
       'presence_unconfirmed',
+      'possible_phone_visible',
+      'multiple_people_visible',
+      'assessment_paused',
+      'assessment_ended',
     ]);
     const eventType = allowedEvents.has(String(body.eventType))
       ? String(body.eventType)
+      : action === 'end'
+      ? 'assessment_ended'
       : 'fullscreen_exited';
-    const reasonLabel = String(body.reasonLabel ?? 'Assessment session was interrupted.').slice(0, 240);
+    const reasonLabel = String(
+      body.reasonLabel ??
+        (action === 'end'
+          ? 'Assessment ended by learner. All submitted answers were saved.'
+          : 'Assessment session was paused.')
+    ).slice(0, 240);
     const completedQuestions = Math.max(0, Number(body.completedQuestions ?? 0) || 0);
 
     if (!sessionId) return json({ error: 'Missing sessionId.' }, 400);
@@ -1546,14 +1565,18 @@ Deno.serve(async (req: Request) => {
       .maybeSingle();
     if (!sessionRow) return json({ error: 'Assessment session not found.' }, 404);
 
-    if (sessionRow.status !== 'completed') {
+    const nowIso = new Date().toISOString();
+    const nextStatus = action === 'end' ? 'ended' : 'interrupted';
+
+    if (sessionRow.status !== 'completed' && sessionRow.status !== 'ended') {
       await db
         .from('assessment_sessions')
         .update({
-          status: 'interrupted',
+          status: nextStatus,
           interruption_count: Number(sessionRow.interruption_count ?? 0) + 1,
           last_interruption_reason: reasonLabel,
-          interrupted_at: new Date().toISOString(),
+          interrupted_at: nowIso,
+          ...(action === 'end' ? { completed_at: nowIso } : {}),
         })
         .eq('id', sessionId)
         .eq('user_id', userId);
@@ -1568,7 +1591,7 @@ Deno.serve(async (req: Request) => {
       completed_questions: completedQuestions,
     });
 
-    return json({ ok: true, status: 'interrupted' });
+    return json({ ok: true, status: nextStatus });
   }
 
   if (req.method === 'POST' && subPath === '/observation') {

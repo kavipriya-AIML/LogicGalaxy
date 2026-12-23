@@ -786,7 +786,7 @@ export function AssessmentPreflightModal({
                   }`}
                 >
                   <ShieldCheck className="h-3.5 w-3.5" />
-                  <span>{testingDetection ? 'Stop Detection Test' : 'Test Detection'}</span>
+                  <span>{testingDetection ? 'Stop Detection Test' : 'Test Camera Detection'}</span>
                 </button>
               </div>
 

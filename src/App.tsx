@@ -14,6 +14,7 @@ const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage').then(
 const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage').then((m) => ({ default: m.ResetPasswordPage })));
 const OnboardingPage = lazy(() => import('./pages/OnboardingPage').then((m) => ({ default: m.OnboardingPage })));
 const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
+const AnswerHistoryPage = lazy(() => import('./pages/AnswerHistoryPage').then((m) => ({ default: m.AnswerHistoryPage })));
 const MySkillsPage = lazy(() => import('./pages/MySkillsPage').then((m) => ({ default: m.MySkillsPage })));
 const SkillDetailPage = lazy(() => import('./pages/SkillDetailPage').then((m) => ({ default: m.SkillDetailPage })));
 const AssessmentPage = lazy(() => import('./pages/AssessmentPage').then((m) => ({ default: m.AssessmentPage })));
@@ -102,6 +103,14 @@ export function App() {
                     element={
                       <ProtectedRoute>
                         <DashboardPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/answer-history"
+                    element={
+                      <ProtectedRoute>
+                        <AnswerHistoryPage />
                       </ProtectedRoute>
                     }
                   />

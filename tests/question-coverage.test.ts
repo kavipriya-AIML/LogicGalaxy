@@ -7,7 +7,7 @@ import { QUESTION_ANSWER_KEYS } from '../backend/src/data/authoritativeContent.j
 import { SKILL_COVERAGE_LIST } from '../src/data/skillCoverage.js';
 import { validateVisualizationData } from '../src/components/assessment/visualizationValidator.js';
 
-const SUPPORTED_15 = [
+const SUPPORTED_18 = [
   'logical-reasoning',
   'quantitative-aptitude',
   'communication',
@@ -23,15 +23,18 @@ const SUPPORTED_15 = [
   'active-listening',
   'strategic-prioritization',
   'interview-problem-walkthroughs',
+  'graphql',
+  'pandas-dataframes',
+  'business-analytics',
 ];
 
-test('all 15 supported skills have exact 5 diagnostic + 50 practice (15/20/15) = 825 unique reviewed questions', () => {
-  assert.equal(QUESTIONS_DATA.length, 825);
+test('all 18 supported skills have exact 5 diagnostic + 50 practice (15/20/15) = 990 unique reviewed questions', () => {
+  assert.equal(QUESTIONS_DATA.length, 990);
 
   const seenIds = new Set<string>();
   const seenNormalized = new Set<string>();
 
-  for (const slug of SUPPORTED_15) {
+  for (const slug of SUPPORTED_18) {
     const qs = QUESTIONS_DATA.filter((q) => q.skillSlug === slug);
     const diag = qs.filter((q) => q.isInitial);
     const prac = qs.filter((q) => !q.isInitial);
@@ -57,10 +60,10 @@ test('all 15 supported skills have exact 5 diagnostic + 50 practice (15/20/15) =
   }
 });
 
-test('SKILL_COVERAGE_LIST honestly marks the 15 full banks and keeps incomplete skills coming_soon', () => {
+test('SKILL_COVERAGE_LIST honestly marks the 18 full banks and keeps incomplete skills coming_soon', () => {
   const fullBanks = SKILL_COVERAGE_LIST.filter((s) => s.isFullPracticeBank);
-  assert.equal(fullBanks.length, 15);
-  for (const slug of SUPPORTED_15) {
+  assert.equal(fullBanks.length, 18);
+  for (const slug of SUPPORTED_18) {
     const entry = SKILL_COVERAGE_LIST.find((s) => s.skillSlug === slug);
     assert.ok(entry, `Missing coverage entry for ${slug}`);
     assert.equal(entry.diagnosticCount, 5);
@@ -72,8 +75,8 @@ test('SKILL_COVERAGE_LIST honestly marks the 15 full banks and keeps incomplete 
     assert.equal(entry.isFullPracticeBank, true);
   }
 
-  const others = SKILL_COVERAGE_LIST.filter((s) => !SUPPORTED_15.includes(s.skillSlug));
-  assert.ok(others.length >= 99);
+  const others = SKILL_COVERAGE_LIST.filter((s) => !SUPPORTED_18.includes(s.skillSlug));
+  assert.ok(others.length >= 96);
   for (const o of others) {
     assert.equal(o.isFullPracticeBank, false, `Unexpected full bank flag on ${o.skillSlug}`);
   }
