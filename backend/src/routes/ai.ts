@@ -9,8 +9,8 @@ import {
   type TutorResolvedLanguage,
 } from '../../../shared/bilingualTutor.js';
 import {
-  checkOllamaHealth,
   GuidedLessonTutorProvider,
+  inspectOllamaStatus,
   OllamaTutorProvider,
 } from '../ai/tutorProvider.js';
 
@@ -115,43 +115,39 @@ const tutorSchema = z.object({
 });
 
 router.get('/tutor/status', requireAuth, async (_req: AuthenticatedRequest, res) => {
-  const ollamaConfigured = config.aiProvider === 'ollama';
-  const ollamaReachable = ollamaConfigured
-    ? await checkOllamaHealth(config.ollamaBaseUrl)
-    : false;
+  if (config.aiProvider === 'ollama') {
+    const status = await inspectOllamaStatus(config.ollamaBaseUrl, config.ollamaModel);
+    res.json(status);
+    return;
+  }
   const hostedConfigured =
     config.aiProvider === 'openai-compatible' &&
     Boolean(config.aiApiBaseUrl && config.aiApiKey && config.aiModel);
 
-  if (ollamaReachable) {
-    res.json({
-      mode: 'local-model',
-      providerLabel: `Local AI Model (Ollama · ${config.ollamaModel})`,
-      ollamaConfigured: true,
-      ollamaReachable: true,
-      modelName: config.ollamaModel,
-      paidApiRequired: false,
-    });
-    return;
-  }
   if (hostedConfigured) {
     res.json({
+      state: 'real_ai_connected',
       mode: 'configured-llm',
       providerLabel: `Hosted Model (${config.aiModel})`,
-      ollamaConfigured,
+      ollamaConfigured: false,
       ollamaReachable: false,
+      modelInstalled: true,
       modelName: config.aiModel,
       paidApiRequired: false,
+      message: `Connected to configured model (${config.aiModel}).`,
     });
     return;
   }
   res.json({
+    state: 'guided_lesson_mode',
     mode: 'guided-lesson',
-    providerLabel: 'Guided Lesson (Built-In · Free Offline Engine)',
-    ollamaConfigured,
+    providerLabel: 'Guided Lesson Mode (Built-In · Not AI Generated)',
+    ollamaConfigured: false,
     ollamaReachable: false,
+    modelInstalled: false,
     modelName: null,
     paidApiRequired: false,
+    message: 'AI_PROVIDER is set to fallback. Built-in Guided Lesson Mode is active.',
   });
 });
 
@@ -177,7 +173,11 @@ router.post('/tutor', requireAuth, async (req: AuthenticatedRequest, res) => {
 
   // 1. Free-first local open-weight model via Ollama when configured and reachable
   if (config.aiProvider === 'ollama') {
-    const ollama = new OllamaTutorProvider(config.ollamaBaseUrl, config.ollamaModel);
+    const ollama = new OllamaTutorProvider(
+      config.ollamaBaseUrl,
+      config.ollamaModel,
+      config.ollamaTimeoutMs
+    );
     try {
       const result = await ollama.answerDoubt({
         ...p,
@@ -187,7 +187,7 @@ router.post('/tutor', requireAuth, async (req: AuthenticatedRequest, res) => {
       res.json(result);
       return;
     } catch {
-      // Honestly fall through to Guided Lesson when local Ollama is offline
+      // Fall through cleanly to clearly-labeled Guided Lesson fallback for legacy /api/ai/tutor callers
     }
   }
 

@@ -22,6 +22,7 @@ interface SkillCardProps {
   labRoute?: string | null;
   reducedMotion?: boolean;
   onAskTutor?: () => void;
+  onEvidenceDetails?: () => void;
   onRequestReview?: () => void;
   reviewRequested?: boolean;
 }
@@ -61,6 +62,7 @@ export function SkillCard({
   labRoute,
   reducedMotion = false,
   onAskTutor,
+  onEvidenceDetails,
   onRequestReview,
   reviewRequested,
 }: SkillCardProps) {
@@ -236,6 +238,21 @@ export function SkillCard({
             >
               View Progress
             </Link>
+            <Link
+              to={`/transfer/${skill.slug}`}
+              className="inline-flex flex-1 items-center justify-center rounded-xl border border-cyan-500/35 bg-cyan-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-cyan-200 hover:bg-cyan-500/20"
+            >
+              Try a New Scenario
+            </Link>
+            {onEvidenceDetails && (
+              <button
+                type="button"
+                onClick={onEvidenceDetails}
+                className="flex-1 rounded-xl border border-slate-700 bg-space-950 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:border-cyan-400"
+              >
+                Evidence Details
+              </button>
+            )}
             {onAskTutor && (
               <button
                 type="button"
@@ -287,6 +304,21 @@ export function SkillCard({
             >
               View Progress
             </Link>
+            <Link
+              to={`/transfer/${skill.slug}`}
+              className="inline-flex flex-1 items-center justify-center rounded-xl border border-cyan-500/35 bg-cyan-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-cyan-200 hover:bg-cyan-500/20"
+            >
+              Try a New Scenario
+            </Link>
+            {onEvidenceDetails && (
+              <button
+                type="button"
+                onClick={onEvidenceDetails}
+                className="flex-1 rounded-xl border border-slate-700 bg-space-950 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:border-cyan-400"
+              >
+                Evidence Details
+              </button>
+            )}
             {onRequestReview && (
               <button
                 type="button"

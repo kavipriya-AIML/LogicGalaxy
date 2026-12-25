@@ -1,101 +1,124 @@
-# LogicGalaxy — Free-First Bilingual Live 3D AI Tutor Setup & Deployment
+# LogicGalaxy — Real AI Tutor (Ollama + Qwen3 4B) Setup & Deployment
 
-LogicGalaxy's Live AI Tutor (`/live-tutor`) is designed **free-first**: it works immediately out of the box with zero paid API keys, zero Gemini requirement, and zero APK requirement.
-
----
-
-## 1. Two Honest Tutor Modes
+LogicGalaxy's Live AI Tutor (`/live-tutor` and the **Ask AI Tutor** classroom overlay) supports **two clearly labeled modes** with zero paid API keys required:
 
 | Mode | Cost | Requires | Badge Shown in UI |
 |---|---|---|---|
-| **Guided Lesson (Built-In)** *(Default)* | **Free** | Nothing — runs directly in the browser & server | `Guided Lesson (Built-In · Free Offline Engine)` |
-| **Local AI Model (Ollama)** *(Optional)* | **Free** (your hardware) | Local Ollama running on your PC or a private GPU/CPU server | `Local AI Model (Ollama · <model>)` |
+| **Real AI Connected (Ollama · `qwen3:4b`)** *(Primary Local AI)* | **Free** (runs on your hardware) | Ollama installed + `qwen3:4b` pulled + Express backend running | `Real AI (Ollama · qwen3:4b)` |
+| **Guided Lesson Mode (Built-In)** *(Honest Fallback)* | **Free** | Nothing — works offline in the browser | `Guided Lesson Mode (Built-In · Not AI Generated)` |
 
-LogicGalaxy **never** labels a scripted Guided Lesson response as a live AI-generated response.
-
----
-
-## 2. Running Locally
-
-### Frontend (Vite + React + Three.js)
-```bash
-npm install
-npm run dev
-```
-Open `http://localhost:5173/live-tutor`.
-
-### Backend (Express + TypeScript)
-```bash
-cd backend
-npm install
-npm run dev
-```
-Backend runs on `http://localhost:4000` (Vite proxies `/api` → `http://localhost:4000`).
+LogicGalaxy **never** disguises a built-in Guided Lesson fallback response as live LLM output. When Ollama is stopped, unreachable, or missing the model, the UI clearly shows the real status (`Ollama Not Running`, `Model Download Required`, or `AI Temporarily Unavailable`) with **Retry Connection** and an explicit **Use Guided Lesson Mode** button.
 
 ---
 
-## 3. Optional Local Open-Weight Model (Ollama)
+## 1. Architecture
 
-Install Ollama from [ollama.com](https://ollama.com). Recommended open-weight models suitable for student tutoring:
+```text
+Student (Browser · http://localhost:5173)
+  ↓  POST /api/tutor/chat (SSE streaming, AbortController cancellation)
+Vite Dev Proxy (/api -> http://localhost:4000/api)
+  ↓
+LogicGalaxy Express Backend (backend/src/routes/tutor.ts)
+  • Validates input, rate-limits, enforces anti-spoiler & locked-answer policies
+  • Strips personal identifiers; never lets clients override model or backend URL
+  • Injects verified server answer keys ONLY for already-answered locked questions
+  ↓  POST http://localhost:11434/api/chat (think: false, NDJSON streaming)
+Local Ollama Service (qwen3:4b on GPU/RAM)
+  ↓
+3D Robot Teacher + Digital Teaching Board + Free Browser Voice (en / ta / Tanglish)
+```
 
-| Model | License | Size / Hardware Needed | Languages |
-|---|---|---|---|
-| `qwen2.5:3b` | Apache 2.0 | ~2 GB download · **8 GB RAM** CPU or ~3 GB VRAM GPU | Strong English & solid multilingual (incl. Tamil) |
-| `llama3.2:3b` | Llama 3.2 Community License | ~2 GB download · **8 GB RAM** CPU or ~3 GB VRAM GPU | Strong English; verify Tamil quality before production use |
+> **Security:** Never expose Ollama (`11434`) directly to the public internet. All browser requests go through the authenticated LogicGalaxy backend.
 
-*(For high-quality Tamil responses from a local model, `qwen2.5:7b` performs better if your machine has **16 GB RAM** or **6+ GB VRAM**.)*
+> **Observed `qwen3:4b` Language Quality Note:** On a 6 GB laptop GPU (tested on NVIDIA RTX 3050), `qwen3:4b` produces fast, clean English explanations (~2.5–4s warm) and non-looping live Tamil responses (`think: true`, `repeat_penalty: 1.15`). As a compact 4B model, its Tamil phrasing and mathematical vocabulary can occasionally be imprecise — students can toggle **Use Guided Mode** anytime for curated Tamil explanations.
 
-### Start Ollama & Connect Backend
-```bash
-ollama pull qwen2.5:3b
+---
+
+## 2. Configuration A — Local Development & Testing (Windows PowerShell)
+
+### Step A: Install Official Ollama
+Download from [https://ollama.com/download/windows](https://ollama.com/download/windows) (or install via winget):
+```powershell
+winget install --id Ollama.Ollama -e --accept-package-agreements --accept-source-agreements
+```
+Verify installation (restart your terminal if `ollama` is not yet on `PATH`):
+```powershell
+ollama --version
+```
+
+### Step B: Download `qwen3:4b` (~2.5 GB)
+Official library page: [https://ollama.com/library/qwen3:4b](https://ollama.com/library/qwen3:4b)
+```powershell
+ollama pull qwen3:4b
+ollama list
+```
+Test directly:
+```powershell
+ollama run qwen3:4b
+```
+Ensure the local Ollama server is running:
+```powershell
 ollama serve
 ```
-In your **backend `.env`** (never put these in `VITE_*` variables!):
+*(The Windows Ollama tray app also runs `ollama serve` automatically at `http://localhost:11434`.)*
+
+### Step C: Environment Variables (`.env`)
+Keep these **server-side only** (never prefix with `VITE_`):
 ```env
 AI_PROVIDER=ollama
 OLLAMA_BASE_URL=http://localhost:11434
-OLLAMA_MODEL=qwen2.5:3b
+OLLAMA_MODEL=qwen3:4b
+OLLAMA_TIMEOUT_MS=60000
+VITE_API_BASE_URL=
 ```
-Restart the backend. On `/live-tutor`, the status badge automatically updates to **`Local AI Model (Ollama · qwen2.5:3b)`** when reachable via `GET /api/ai/tutor/status`.
+Leaving `VITE_API_BASE_URL=` empty during local development lets Vite proxy `/api` → `http://localhost:4000/api` cleanly. Local dev requests route to the Express backend + Ollama **before** any Supabase Edge Function fallback.
+
+### Step D: Start Backend & Frontend
+Terminal 1 (Express backend on `http://localhost:4000`):
+```powershell
+npm.cmd run backend:dev
+```
+Terminal 2 (Vite frontend on `http://localhost:5173`):
+```powershell
+npm.cmd run dev
+```
+Open `http://localhost:5173/live-tutor` (or click **Ask AI Tutor** from the Dashboard or any question). You should see the emerald badge **`Real AI Connected (Ollama · qwen3:4b)`**.
 
 ---
 
-## 4. Browser Voice Output & Tamil Speech Setup (Free)
+## 3. Configuration B — Public Website (`https://logicgalaxy-learn.netlify.app/`)
 
-The Live Tutor uses the **browser Web Speech API (`speechSynthesis`)** by default — free and zero API key required.
-
-- **English / Indian English (`en-IN`)**: Windows 10/11 includes English voices by default in Edge & Chrome.
-- **Tamil (`ta-IN`)**:
-  1. Open **Windows Settings → Time & language → Speech** (or **Language & region**).
-  2. Click **Add a language** → search **Tamil (India)** → include **Text-to-speech**.
-  3. Restart Chrome or Edge.
-  4. On `/live-tutor`, open **Device Voice** and verify a real `ta-IN` voice appears.
-- If no `ta-IN` voice is installed on a device, LogicGalaxy **honestly displays a notice** and keeps all **Tamil & Tanglish text explanations** fully available.
-
----
-
-## 5. Optional Microphone Input
-
-- Microphone permission is requested **only** when the learner clicks **Ask by Voice → Start Listening**.
-- Never records continuously in the background.
-- Note displayed in the UI: browser `SpeechRecognition` may send that single audio clip to your browser vendor's online service (e.g., Google for Chrome, Microsoft for Edge).
-- Recognized text is always editable before sending. Typing is always available.
+**Important hosting reality:**
+- Netlify hosts static frontend files (`dist/`). It **cannot** reach `http://localhost:11434` on a developer's laptop.
+- Until a separate public HTTPS backend + private model server is deployed, `https://logicgalaxy-learn.netlify.app/` runs cleanly in **Guided Lesson Mode** (honestly labeled as built-in, not AI-generated).
+- To enable **Real AI** on the public website:
+  1. Provision a persistent server (Linux VPS / GPU VM) with enough RAM/VRAM for `qwen3:4b` (recommended: ≥8 GB RAM CPU or ≥4 GB VRAM GPU). *(Running a 24/7 LLM server typically incurs hosting costs and cannot run inside static hosting.)*
+  2. Install Ollama on that server bound **only** to `127.0.0.1:11434` (private loopback — never expose port `11434` publicly).
+  3. Deploy `backend/` on the same server behind HTTPS (reverse proxy such as Caddy/Nginx) with:
+     - `NODE_ENV=production`
+     - `FRONTEND_URL=https://logicgalaxy-learn.netlify.app`
+     - `AI_PROVIDER=ollama`
+     - `OLLAMA_BASE_URL=http://127.0.0.1:11434`
+     - `OLLAMA_MODEL=qwen3:4b`
+     - Real `SUPABASE_URL`, `SUPABASE_ANON_KEY` (and `SUPABASE_SERVICE_ROLE_KEY` if using admin routes).
+  4. In Netlify **Site configuration → Environment variables**, set:
+     - `VITE_API_BASE_URL=https://your-api-domain.example.com/api`
+  5. Rebuild & deploy Netlify, then verify `GET /api/tutor/status` from the live site.
 
 ---
 
-## 6. Public Deployment & Hosting Limitations
+## 4. Browser Voice Output & Optional Microphone (Free)
 
-- Deploy the frontend (`dist/`) to Netlify / Vercel / Cloudflare Pages and backend (`backend/dist/`) to Render / Railway / Fly.io.
-- **Important hosting reality:** A publicly hosted open-weight LLM (Ollama) **cannot run inside static hosting or standard free serverless functions**. It requires a persistent server with enough RAM/CPU or a GPU instance, which **may incur hosting costs**.
-- On free-tier public hosting without a dedicated model server, leave `AI_PROVIDER=fallback`. Every learner still gets the full **3D Robot Teacher**, **16 bilingual Guided Lessons** (Tamil / English / Tanglish), **skill-specific animated visuals**, **real Python execution traces**, **browser voice controls**, and **persisted progress** — completely free.
-- Never promise unlimited free live LLM usage on public hosting.
+- **Voice output**: Uses the browser Web Speech API (`speechSynthesis`) — free, no API key required.
+- **Tamil (`ta-IN`) voice**: Open **Windows Settings → Time & language → Speech → Add a language → Tamil (India)** with Text-to-speech, then restart Chrome/Edge. If no Tamil voice is installed, LogicGalaxy displays an honest notice while keeping Tamil & Tanglish text explanations working.
+- **Optional microphone**: Consent-first. Permission is requested only when clicking **Ask by Voice → Start Listening**. Audio is never recorded continuously or stored.
 
 ---
 
-## 7. Privacy & Security
+## 5. Privacy, Anti-Spoiler & Answer Integrity
 
-- Zero paid API keys required. Any optional backend AI credentials stay strictly on the server (never `VITE_*`).
-- `OllamaTutorProvider` strips email, user ID, and hidden answer keys before sending context.
-- Raw microphone recordings are **never** stored.
-- Learners can clear chat history and lesson progress anytime.
-- In local demo mode, progress is stored **only in the current browser (`localStorage`)**; signed-in cloud users sync securely to Supabase (`public.tutor_preferences`, `public.tutor_messages`, `public.tutor_progress`) protected by owner-only RLS policies.
+- The AI Tutor **cannot** modify, unlock, or resubmit saved answers, scores, or assessment history.
+- During unanswered scored diagnostics (`mode: 'initial'`, `isAnswered: false`), answer keys are **never** injected into model prompts.
+- For already-answered locked questions (`isAnswered: true`), server-side verified explanations are passed as grounding context so the AI never contradicts authoritative grading.
+- All user prompts and history are sanitized, length-capped, and rate-limited (`20 requests/min`).
+- Chat history & lesson progress sync to Supabase (`tutor_messages`, `tutor_progress`, `tutor_preferences`) when signed in, or `localStorage` in local demo mode.

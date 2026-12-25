@@ -33,6 +33,14 @@ const RobotLabPage = lazy(() => import('./pages/RobotLabPage').then((m) => ({ de
 const BugDetectivePage = lazy(() => import('./pages/BugDetectivePage').then((m) => ({ default: m.BugDetectivePage })));
 const WhatIfSimulatorPage = lazy(() => import('./pages/WhatIfSimulatorPage').then((m) => ({ default: m.WhatIfSimulatorPage })));
 const BattleArenaPage = lazy(() => import('./pages/BattleArenaPage').then((m) => ({ default: m.BattleArenaPage })));
+const LearningStudioPage = lazy(() => import('./pages/LearningStudioPage').then((m) => ({ default: m.LearningStudioPage })));
+const ConceptMapPage = lazy(() => import('./pages/ConceptMapPage').then((m) => ({ default: m.ConceptMapPage })));
+const TransferChallengesPage = lazy(() => import('./pages/TransferChallengesPage').then((m) => ({ default: m.TransferChallengesPage })));
+const RecallChallengePage = lazy(() => import('./pages/RecallChallengePage').then((m) => ({ default: m.RecallChallengePage })));
+const CrossSkillMissionsPage = lazy(() => import('./pages/CrossSkillMissionsPage').then((m) => ({ default: m.CrossSkillMissionsPage })));
+const DecisionSimulationsPage = lazy(() => import('./pages/DecisionSimulationsPage').then((m) => ({ default: m.DecisionSimulationsPage })));
+const ProgressReplayPage = lazy(() => import('./pages/ProgressReplayPage').then((m) => ({ default: m.ProgressReplayPage })));
+const ChallengeGeneratorPage = lazy(() => import('./pages/ChallengeGeneratorPage').then((m) => ({ default: m.ChallengeGeneratorPage })));
 
 function PageLoader() {
   return (
@@ -59,7 +67,7 @@ function RootEntry() {
   if (dashboard && !dashboard.profile.onboardingCompleted) {
     return <Navigate to="/onboarding" replace />;
   }
-  return <Navigate to="/home" replace />;
+  return <Navigate to="/dashboard" replace />;
 }
 
 export function App() {
@@ -231,6 +239,102 @@ export function App() {
                     element={
                       <ProtectedRoute>
                         <ReportsPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/portfolio"
+                    element={
+                      <ProtectedRoute>
+                        <ReportsPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/learning-studio"
+                    element={
+                      <ProtectedRoute>
+                        <LearningStudioPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/learning-studio/:skillSlug"
+                    element={
+                      <ProtectedRoute>
+                        <LearningStudioPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/concept-map"
+                    element={
+                      <ProtectedRoute>
+                        <ConceptMapPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/concept-map/:skillSlug"
+                    element={
+                      <ProtectedRoute>
+                        <ConceptMapPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/transfer"
+                    element={
+                      <ProtectedRoute>
+                        <TransferChallengesPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/transfer/:skillSlug"
+                    element={
+                      <ProtectedRoute>
+                        <TransferChallengesPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/recall"
+                    element={
+                      <ProtectedRoute>
+                        <RecallChallengePage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/cross-skill-missions"
+                    element={
+                      <ProtectedRoute>
+                        <CrossSkillMissionsPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/simulations"
+                    element={
+                      <ProtectedRoute>
+                        <DecisionSimulationsPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/progress-replay"
+                    element={
+                      <ProtectedRoute>
+                        <ProgressReplayPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/challenge-generator"
+                    element={
+                      <ProtectedRoute>
+                        <ChallengeGeneratorPage />
                       </ProtectedRoute>
                     }
                   />

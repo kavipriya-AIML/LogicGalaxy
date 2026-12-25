@@ -2351,43 +2351,357 @@ export async function clearTutorProgress(
   }
 }
 
+export type TutorConnectionState =
+  | 'checking'
+  | 'real_ai_connected'
+  | 'model_download_required'
+  | 'ollama_not_running'
+  | 'ai_unavailable'
+  | 'guided_lesson_mode';
+
 export interface TutorBackendStatus {
+  state: TutorConnectionState;
   mode: 'local-model' | 'configured-llm' | 'guided-lesson';
   providerLabel: string;
   ollamaConfigured: boolean;
   ollamaReachable: boolean;
+  modelInstalled?: boolean;
   modelName: string | null;
   paidApiRequired: boolean;
+  message?: string;
 }
 
-export async function fetchTutorBackendStatus(isSandbox: boolean): Promise<TutorBackendStatus> {
-  const offline: TutorBackendStatus = {
-    mode: 'guided-lesson',
-    providerLabel: 'Guided Lesson (Built-In · Free Offline Engine)',
-    ollamaConfigured: false,
-    ollamaReachable: false,
-    modelName: null,
-    paidApiRequired: false,
-  };
-  if (isSandbox || !isSupabaseConfigured) return offline;
-  const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), 3000);
+export class TutorConnectionError extends Error {
+  readonly aiStatus: TutorBackendStatus;
+  readonly fallbackAvailable: boolean;
+
+  constructor(message: string, aiStatus: TutorBackendStatus, fallbackAvailable = true) {
+    super(message);
+    this.name = 'TutorConnectionError';
+    this.aiStatus = aiStatus;
+    this.fallbackAvailable = fallbackAvailable;
+  }
+}
+
+function isLocalhostBrowser(): boolean {
+  if (typeof window === 'undefined') return false;
+  const host = window.location.hostname;
+  return host === 'localhost' || host === '127.0.0.1' || host === '[::1]';
+}
+
+/**
+ * Resolves the Express API base for AI Tutor requests.
+ * - Uses VITE_API_BASE_URL when explicitly configured (hosted backend).
+ * - Uses '/api' (Vite proxy -> http://localhost:4000/api) when running locally,
+ *   so localhost always connects to the local Express backend + Ollama instead of
+ *   jumping directly to a Supabase Edge Function that cannot reach localhost:11434.
+ * - Returns null on static public hosts with no dedicated backend URL configured.
+ */
+export function resolveTutorBackendBase(): string | null {
+  const configured = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/+$/, '');
+  if (configured) return configured;
+  if (isLocalhostBrowser()) return '/api';
+  return null;
+}
+
+async function getOptionalAuthToken(): Promise<string | null> {
+  if (!isSupabaseConfigured || !supabase) return null;
   try {
-    const token = (await supabase?.auth.getSession())?.data.session?.access_token;
-    if (!token) return offline;
-    const base =
-      (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/+$/, '') || '/api';
-    const resp = await fetch(`${base}/ai/tutor/status`, {
-      headers: { Authorization: `Bearer ${token}` },
+    return (await supabase.auth.getSession())?.data.session?.access_token ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchTutorBackendStatus(_isSandbox: boolean): Promise<TutorBackendStatus> {
+  const tutorBase = resolveTutorBackendBase();
+  if (!tutorBase) {
+    return {
+      state: 'guided_lesson_mode',
+      mode: 'guided-lesson',
+      providerLabel: 'Guided Lesson Mode (Built-In · Static Hosting)',
+      ollamaConfigured: false,
+      ollamaReachable: false,
+      modelInstalled: false,
+      modelName: null,
+      paidApiRequired: false,
+      message:
+        'Public static hosting is not connected to a live model server yet. Built-in Guided Lesson Mode is active.',
+    };
+  }
+
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 4500);
+  try {
+    const token = await getOptionalAuthToken();
+    const headers: Record<string, string> = {};
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const resp = await fetch(`${tutorBase}/tutor/status`, {
+      headers,
       signal: controller.signal,
     });
-    if (!resp.ok) return offline;
-    const data = (await resp.json()) as TutorBackendStatus;
-    return data?.providerLabel ? data : offline;
+    if (!resp.ok) {
+      return {
+        state: 'ai_unavailable',
+        mode: 'guided-lesson',
+        providerLabel: 'AI Temporarily Unavailable',
+        ollamaConfigured: true,
+        ollamaReachable: false,
+        modelInstalled: false,
+        modelName: null,
+        paidApiRequired: false,
+        message: 'Could not reach the LogicGalaxy backend AI server. Start the backend ("npm run backend:dev") and click Retry.',
+      };
+    }
+    const data = (await resp.json()) as Partial<TutorBackendStatus>;
+    const state: TutorConnectionState =
+      data.state ?? (data.ollamaReachable ? 'real_ai_connected' : 'guided_lesson_mode');
+    return {
+      state,
+      mode: data.mode ?? (state === 'real_ai_connected' ? 'local-model' : 'guided-lesson'),
+      providerLabel: data.providerLabel ?? 'Guided Lesson Mode',
+      ollamaConfigured: Boolean(data.ollamaConfigured),
+      ollamaReachable: Boolean(data.ollamaReachable),
+      modelInstalled: data.modelInstalled,
+      modelName: data.modelName ?? null,
+      paidApiRequired: false,
+      message: data.message,
+    };
   } catch {
-    return offline;
+    return {
+      state: 'ai_unavailable',
+      mode: 'guided-lesson',
+      providerLabel: 'Backend Offline · AI Unavailable',
+      ollamaConfigured: true,
+      ollamaReachable: false,
+      modelInstalled: false,
+      modelName: null,
+      paidApiRequired: false,
+      message:
+        'LogicGalaxy backend (port 4000) is not reachable right now. Start it with "npm.cmd run backend:dev", or switch to Guided Lesson Mode.',
+    };
   } finally {
     window.clearTimeout(timeout);
+  }
+}
+
+export function buildExplicitGuidedResponse(payload: TutorRequestPayload): TutorResponsePayload {
+  const res = buildGuidedTutorFallback(payload);
+  return {
+    ...res,
+    source: 'guided-lesson',
+    modelLabel: 'Guided Lesson Mode (Built-In · Not AI Generated)',
+    isFallback: true,
+  };
+}
+
+export interface StreamTutorOptions {
+  onToken?: (partialText: string) => void;
+  signal?: AbortSignal;
+}
+
+/**
+ * Streams a live AI response via Server-Sent Events from POST /api/tutor/chat.
+ * Never silently disguises a failure as a Guided Lesson answer.
+ */
+export async function streamAITutor(
+  payload: TutorRequestPayload,
+  _isSandbox: boolean,
+  options: StreamTutorOptions = {}
+): Promise<TutorResponsePayload> {
+  if (payload.useGuidedFallback) {
+    return buildExplicitGuidedResponse(payload);
+  }
+
+  const tutorBase = resolveTutorBackendBase();
+  if (!tutorBase) {
+    if (AI_TUTOR_FUNCTION_URL) {
+      return askAITutor(payload, _isSandbox, options.signal);
+    }
+    throw new TutorConnectionError(
+      'No live AI server is connected on this static deployment.',
+      {
+        state: 'guided_lesson_mode',
+        mode: 'guided-lesson',
+        providerLabel: 'Guided Lesson Mode (Static Hosting)',
+        ollamaConfigured: false,
+        ollamaReachable: false,
+        modelInstalled: false,
+        modelName: null,
+        paidApiRequired: false,
+      },
+      true
+    );
+  }
+
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), 95000);
+  const onCallerAbort = () => controller.abort();
+  if (options.signal) {
+    if (options.signal.aborted) controller.abort();
+    else options.signal.addEventListener('abort', onCallerAbort, { once: true });
+  }
+
+  try {
+    const token = await getOptionalAuthToken();
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      Accept: 'text/event-stream, application/json',
+    };
+    if (token) headers.Authorization = `Bearer ${token}`;
+
+    const resp = await fetch(`${tutorBase}/tutor/chat`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ ...payload, stream: true }),
+      signal: controller.signal,
+    });
+
+    if (!resp.ok) {
+      const errBody = (await resp.json().catch(() => ({}))) as {
+        error?: string;
+        aiStatus?: TutorBackendStatus;
+        fallbackAvailable?: boolean;
+      };
+      const status: TutorBackendStatus = errBody.aiStatus ?? {
+        state: 'ai_unavailable',
+        mode: 'guided-lesson',
+        providerLabel: 'AI Temporarily Unavailable',
+        ollamaConfigured: true,
+        ollamaReachable: false,
+        modelInstalled: false,
+        modelName: null,
+        paidApiRequired: false,
+        message: errBody.error ?? 'AI Tutor request failed.',
+      };
+      throw new TutorConnectionError(
+        errBody.error ?? status.message ?? 'AI Tutor is temporarily unavailable.',
+        status,
+        errBody.fallbackAvailable !== false
+      );
+    }
+
+    const contentType = resp.headers.get('content-type') ?? '';
+    if (!contentType.includes('text/event-stream') || !resp.body) {
+      const data = (await resp.json()) as TutorResponsePayload;
+      if (!data?.reply) {
+        throw new TutorConnectionError(
+          'AI Tutor returned an empty response.',
+          {
+            state: 'ai_unavailable',
+            mode: 'guided-lesson',
+            providerLabel: 'AI Temporarily Unavailable',
+            ollamaConfigured: true,
+            ollamaReachable: false,
+            modelName: null,
+            paidApiRequired: false,
+          },
+          true
+        );
+      }
+      return data;
+    }
+
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder('utf-8');
+    let buffer = '';
+    let accumulated = '';
+    let finalResult: TutorResponsePayload | null = null;
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const blocks = buffer.split('\n\n');
+      buffer = blocks.pop() ?? '';
+
+      for (const block of blocks) {
+        const lines = block.split('\n');
+        let eventName = 'message';
+        let dataRaw = '';
+        for (const line of lines) {
+          if (line.startsWith('event:')) eventName = line.slice(6).trim();
+          else if (line.startsWith('data:')) dataRaw += line.slice(5).trim();
+        }
+        if (!dataRaw) continue;
+        let parsed: Record<string, unknown>;
+        try {
+          parsed = JSON.parse(dataRaw) as Record<string, unknown>;
+        } catch {
+          continue;
+        }
+        if (eventName === 'token' && typeof parsed.token === 'string') {
+          accumulated += parsed.token;
+          options.onToken?.(accumulated);
+        } else if (eventName === 'done') {
+          finalResult = parsed as unknown as TutorResponsePayload;
+        } else if (eventName === 'error') {
+          const errStatus = (parsed.aiStatus as TutorBackendStatus | undefined) ?? {
+            state: 'ai_unavailable',
+            mode: 'guided-lesson',
+            providerLabel: 'AI Temporarily Unavailable',
+            ollamaConfigured: true,
+            ollamaReachable: false,
+            modelName: null,
+            paidApiRequired: false,
+          };
+          throw new TutorConnectionError(
+            String(parsed.error ?? 'AI Tutor streaming failed.'),
+            errStatus,
+            true
+          );
+        }
+      }
+    }
+
+    if (finalResult?.reply) return finalResult;
+    if (accumulated.trim()) {
+      return {
+        reply: accumulated.trim(),
+        steps: [],
+        resolvedLanguage: payload.preferredLanguage ?? 'en',
+        source: 'ollama',
+        modelLabel: 'Real AI (Ollama)',
+        isFallback: false,
+        policyNote: 'Generated live by local model via Ollama.',
+      };
+    }
+
+    throw new TutorConnectionError(
+      'AI Tutor stream ended without content.',
+      {
+        state: 'ai_unavailable',
+        mode: 'guided-lesson',
+        providerLabel: 'AI Temporarily Unavailable',
+        ollamaConfigured: true,
+        ollamaReachable: false,
+        modelName: null,
+        paidApiRequired: false,
+      },
+      true
+    );
+  } catch (err) {
+    if (err instanceof TutorConnectionError) throw err;
+    if (options.signal?.aborted) throw err;
+    const isTimeout = err instanceof Error && err.name === 'AbortError';
+    throw new TutorConnectionError(
+      isTimeout
+        ? 'Local AI model took too long to respond. Click Retry or switch to Guided Lesson Mode.'
+        : 'Could not reach the local AI Tutor backend. Start the backend server or switch to Guided Lesson Mode.',
+      {
+        state: 'ai_unavailable',
+        mode: 'guided-lesson',
+        providerLabel: 'AI Temporarily Unavailable',
+        ollamaConfigured: true,
+        ollamaReachable: false,
+        modelName: null,
+        paidApiRequired: false,
+      },
+      true
+    );
+  } finally {
+    window.clearTimeout(timeoutId);
+    if (options.signal) options.signal.removeEventListener('abort', onCallerAbort);
   }
 }
 
@@ -2396,47 +2710,97 @@ export async function askAITutor(
   isSandbox: boolean,
   signal?: AbortSignal
 ): Promise<TutorResponsePayload> {
-  if (isSandbox || !isSupabaseConfigured) {
-    return buildGuidedTutorFallback(payload);
+  if (payload.useGuidedFallback) {
+    return buildExplicitGuidedResponse(payload);
+  }
+
+  const tutorBase = resolveTutorBackendBase();
+  const useEdgeFallback = !tutorBase && Boolean(AI_TUTOR_FUNCTION_URL);
+
+  if (!tutorBase && !useEdgeFallback) {
+    return buildExplicitGuidedResponse(payload);
   }
 
   const controller = new AbortController();
-  const timeoutId = window.setTimeout(() => controller.abort(), 14000);
+  const timeoutId = window.setTimeout(() => controller.abort(), 65000);
   const onCallerAbort = () => controller.abort();
   if (signal) signal.addEventListener('abort', onCallerAbort, { once: true });
 
   try {
-    const token = (await supabase?.auth.getSession())?.data.session?.access_token;
-    if (!token) {
-      return buildGuidedTutorFallback(payload);
-    }
-
-    const endpoint =
-      AI_TUTOR_FUNCTION_URL ||
-      `${((import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/+$/, '') || '/api')}/ai/tutor`;
-
+    const token = await getOptionalAuthToken();
+    const endpoint = tutorBase ? `${tutorBase}/tutor/chat` : AI_TUTOR_FUNCTION_URL;
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
     };
-    if (AI_TUTOR_FUNCTION_URL && SUPABASE_ANON_KEY) {
+    if (token) headers.Authorization = `Bearer ${token}`;
+    if (useEdgeFallback && SUPABASE_ANON_KEY) {
       headers.apikey = SUPABASE_ANON_KEY;
+    }
+    if (useEdgeFallback && (isSandbox || !token)) {
+      return buildExplicitGuidedResponse(payload);
     }
 
     const resp = await fetch(endpoint, {
       method: 'POST',
       headers,
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ ...payload, stream: false }),
       signal: controller.signal,
     });
     if (!resp.ok) {
-      return buildGuidedTutorFallback(payload);
+      if (useEdgeFallback) return buildExplicitGuidedResponse(payload);
+      const errBody = (await resp.json().catch(() => ({}))) as {
+        error?: string;
+        aiStatus?: TutorBackendStatus;
+      };
+      throw new TutorConnectionError(
+        errBody.error ?? 'AI Tutor is temporarily unavailable.',
+        errBody.aiStatus ?? {
+          state: 'ai_unavailable',
+          mode: 'guided-lesson',
+          providerLabel: 'AI Temporarily Unavailable',
+          ollamaConfigured: true,
+          ollamaReachable: false,
+          modelName: null,
+          paidApiRequired: false,
+        },
+        true
+      );
     }
     const data = (await resp.json()) as TutorResponsePayload;
-    if (!data?.reply) return buildGuidedTutorFallback(payload);
+    if (!data?.reply) {
+      if (useEdgeFallback) return buildExplicitGuidedResponse(payload);
+      throw new TutorConnectionError(
+        'AI Tutor returned an empty response.',
+        {
+          state: 'ai_unavailable',
+          mode: 'guided-lesson',
+          providerLabel: 'AI Temporarily Unavailable',
+          ollamaConfigured: true,
+          ollamaReachable: false,
+          modelName: null,
+          paidApiRequired: false,
+        },
+        true
+      );
+    }
     return data;
-  } catch {
-    return buildGuidedTutorFallback(payload);
+  } catch (err) {
+    if (err instanceof TutorConnectionError) throw err;
+    if (signal?.aborted) throw err;
+    if (useEdgeFallback) return buildExplicitGuidedResponse(payload);
+    throw new TutorConnectionError(
+      'Could not connect to the AI Tutor backend.',
+      {
+        state: 'ai_unavailable',
+        mode: 'guided-lesson',
+        providerLabel: 'AI Temporarily Unavailable',
+        ollamaConfigured: true,
+        ollamaReachable: false,
+        modelName: null,
+        paidApiRequired: false,
+      },
+      true
+    );
   } finally {
     window.clearTimeout(timeoutId);
     if (signal) signal.removeEventListener('abort', onCallerAbort);

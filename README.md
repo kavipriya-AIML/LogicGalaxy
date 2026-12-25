@@ -39,17 +39,26 @@ Copy `.env.example` to `.env`:
 - Fill them (plus `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` for the backend) to enable real Supabase 6-digit Email OTP login and PostgreSQL sync. See [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md).
 
 ### 3. Run Development Servers
-In terminal 1 (frontend):
+In terminal 1 (backend API on `http://localhost:4000`, connects to local Ollama when enabled):
 ```bash
-npm run dev
+npm.cmd run backend:dev
 ```
-In terminal 2 (backend API):
+In terminal 2 (frontend on `http://localhost:5173`):
 ```bash
-npm run backend:dev
+npm.cmd run dev
 ```
 Open `http://localhost:5173`.
 
+## Real Local AI Tutor (Ollama + Qwen3 4B)
+LogicGalaxy's Live AI Tutor uses **Ollama (`qwen3:4b`)** locally with zero paid API keys, keeping the built-in **Guided Lesson Mode** as an explicitly labeled fallback when Ollama is offline.
+```powershell
+ollama pull qwen3:4b
+ollama serve
+```
+Set `AI_PROVIDER=ollama`, `OLLAMA_BASE_URL=http://localhost:11434`, and `OLLAMA_MODEL=qwen3:4b` in `.env`, then restart `backend:dev`. See [Live AI Tutor Setup & Deployment](docs/LIVE_TUTOR_SETUP.md) for local vs public Netlify hosting details.
+
 ## Documentation
+- [Real AI Tutor (Ollama + Qwen3 4B) Setup & Deployment](docs/LIVE_TUTOR_SETUP.md)
 - [Supabase Auth, OTP & RLS Setup](docs/SUPABASE_SETUP.md)
 - [Public Deployment & AI Provider Setup](docs/DEPLOYMENT.md)
 - [Android APK (TWA) Packaging Guide](docs/ANDROID_APK.md)

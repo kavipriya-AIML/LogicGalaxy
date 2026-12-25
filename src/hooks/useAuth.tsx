@@ -104,6 +104,25 @@ function ClerkAuthProvider({ children }: { children: React.ReactNode }) {
       setLoading(true);
       setDashboardError(null);
       try {
+        // Restore existing valid Supabase session directly across page refreshes without redundant re-sync
+        if (supabase) {
+          const { data: existing } = await supabase.auth.getSession();
+          const expMs = (existing.session?.expires_at ?? 0) * 1000;
+          if (
+            existing.session?.user &&
+            existing.session.access_token &&
+            expMs > Date.now() + 60_000
+          ) {
+            if (!active) return;
+            syncedClerkIdRef.current = clerkUserId;
+            setSession(existing.session);
+            setIsSessionVerified(true);
+            await loadDashboard(existing.session.user.id);
+            if (active) setLoading(false);
+            return;
+          }
+        }
+
         if (!CLERK_SYNC_URL) {
           throw new Error('Clerk sync service is not configured yet (VITE_CLERK_SYNC_URL).');
         }

@@ -177,10 +177,14 @@ test('Unified LiveTutorClassroom is shared by AITutorDrawer and LiveTutorPage wi
   assert.ok(classroomSrc.includes('LiveTutorTeacher3D'));
   assert.ok(classroomSrc.includes('TutorVisualBoard'));
   assert.ok(classroomSrc.includes('Speak Explanation'));
-  assert.ok(classroomSrc.includes('Translate to Tamil'));
-  assert.ok(classroomSrc.includes('Translate to English'));
-  assert.ok(classroomSrc.includes('Explain More Simply'));
-  assert.ok(classroomSrc.includes('Show Another Example'));
+  assert.ok(classroomSrc.includes('Explain in Tamil'));
+  assert.ok(classroomSrc.includes('Explain in English'));
+  assert.ok(classroomSrc.includes('Explain Simply'));
+  assert.ok(classroomSrc.includes('Show a Visual Example'));
+  assert.ok(classroomSrc.includes('Show Another Scenario'));
+  assert.ok(classroomSrc.includes('Give a Hint'));
+  assert.ok(classroomSrc.includes('Check My Understanding'));
+  assert.ok(classroomSrc.includes('Explain My Mistake'));
   assert.ok(classroomSrc.includes('Local demo mode'));
   assert.ok(classroomSrc.includes('Pitch'));
   assert.ok(classroomSrc.includes('New Chat'));
@@ -206,6 +210,6 @@ test('Unified LiveTutorClassroom is shared by AITutorDrawer and LiveTutorPage wi
   assert.ok(migSrc.includes('CREATE TABLE IF NOT EXISTS public.tutor_progress'));
   assert.ok(migSrc.includes('ENABLE ROW LEVEL SECURITY'));
   assert.ok(migSrc.includes('public.is_verified_login_session()'));
-  assert.ok(docsSrc.includes('qwen2.5:3b'));
+  assert.ok(docsSrc.includes('qwen3:4b'));
   assert.ok(docsSrc.includes('hosting costs'));
 });

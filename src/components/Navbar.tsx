@@ -29,16 +29,16 @@ export function Navbar() {
 
   const navLinks = isSignedIn
     ? [
-        { to: '/home', label: 'Home' },
         { to: '/dashboard', label: 'Dashboard' },
         { to: '/my-skills', label: 'My Skills' },
-        { to: '/labs', label: 'Skill Labs' },
+        { to: '/learning-studio', label: 'Studio' },
+        { to: '/concept-map', label: 'Concept Map' },
+        { to: '/transfer', label: 'Transfer' },
+        { to: '/recall', label: 'Recall' },
+        { to: '/cross-skill-missions', label: 'Cross-Skill' },
+        { to: '/simulations', label: 'Simulations' },
         { to: '/live-tutor', label: 'Live Tutor' },
-        { to: '/robot-lab', label: 'Robot Lab' },
-        { to: '/missions', label: 'Missions' },
-        { to: '/what-if', label: 'What If' },
-        { to: '/battle', label: 'Battle' },
-        { to: '/evidence', label: 'Passport' },
+        { to: '/portfolio', label: 'Portfolio' },
         { to: '/settings', label: 'Settings' },
       ]
     : [{ to: '/install', label: 'PWA & Android' }];

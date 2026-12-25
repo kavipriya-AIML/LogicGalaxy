@@ -54,11 +54,16 @@ export const CONCEPTS_DATA: ConceptItem[] = [
   { id: 'concept-lead-mentor', skillSlug: 'leadership', slug: 'mentoring', name: 'Coaching & Delegation', description: 'Growing teammates through clear goals and appropriate autonomy.', orderIndex: 3 },
   { id: 'concept-lead-risk', skillSlug: 'leadership', slug: 'escalation', name: 'Risk Escalation', description: 'Raising delivery risks early with concrete options.', orderIndex: 4 },
 
-  // JavaScript concepts
-  { id: 'concept-js-events', skillSlug: 'javascript', slug: 'events', name: 'DOM Events & Handlers', description: 'Wiring interactive callbacks without invoking them prematurely.', orderIndex: 1 },
-  { id: 'concept-js-async', skillSlug: 'javascript', slug: 'async', name: 'Async / Promises', description: 'Ordering asynchronous tasks with await and handling rejections.', orderIndex: 2 },
-  { id: 'concept-js-arrays', skillSlug: 'javascript', slug: 'arrays', name: 'Arrays (map / filter)', description: 'Transforming and filtering lists immutably.', orderIndex: 3 },
-  { id: 'concept-js-null', skillSlug: 'javascript', slug: 'nullish', name: 'Nullish & Equality Checks', description: 'Using === and ?? safely to prevent truthy/falsy bugs.', orderIndex: 4 },
+  // JavaScript concepts (complete 9-concept progression)
+  { id: 'concept-js-vars', skillSlug: 'javascript', slug: 'variables', name: 'Variables (let / const)', description: 'Declaring immutable bindings with const and reassignable state with let.', orderIndex: 1 },
+  { id: 'concept-js-cond', skillSlug: 'javascript', slug: 'conditions', name: 'Conditions & Equality', description: 'Branching safely with strict equality (===) and nullish coalescing (??).', orderIndex: 2 },
+  { id: 'concept-js-loops', skillSlug: 'javascript', slug: 'loops', name: 'Loops & Iteration', description: 'Iterating collections with for..of and avoiding off-by-one errors.', orderIndex: 3 },
+  { id: 'concept-js-arrays', skillSlug: 'javascript', slug: 'arrays', name: 'Arrays (map / filter / reduce)', description: 'Transforming and filtering ordered lists immutably.', orderIndex: 4 },
+  { id: 'concept-js-objects', skillSlug: 'javascript', slug: 'objects', name: 'Objects & Properties', description: 'Storing key-value data, destructuring, and safe property checks.', orderIndex: 5 },
+  { id: 'concept-js-functions', skillSlug: 'javascript', slug: 'functions', name: 'Functions & Closures', description: 'Writing pure functions, arrow callbacks, and reusable helpers.', orderIndex: 6 },
+  { id: 'concept-js-promises', skillSlug: 'javascript', slug: 'promises', name: 'Promises', description: 'Representing pending, fulfilled, and rejected future values safely.', orderIndex: 7 },
+  { id: 'concept-js-async', skillSlug: 'javascript', slug: 'async', name: 'Async / Await', description: 'Coordinating asynchronous tasks cleanly with try/catch error handling.', orderIndex: 8 },
+  { id: 'concept-js-events', skillSlug: 'javascript', slug: 'events', name: 'DOM Events & Handlers', description: 'Wiring interactive callbacks to elements without invoking them prematurely.', orderIndex: 9 },
 
   // Java concepts
   { id: 'concept-java-null', skillSlug: 'java', slug: 'null-safety', name: 'Null Safety', description: 'Guarding object references before calling methods.', orderIndex: 1 },

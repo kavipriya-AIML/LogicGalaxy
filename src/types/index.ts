@@ -320,6 +320,9 @@ export interface TutorRequestPayload {
   skillSlug: string;
   skillName: string;
   questionId?: string;
+  questionNumber?: number;
+  totalQuestions?: number;
+  currentLesson?: string;
   conceptSlug?: string;
   difficulty?: Difficulty;
   scenario?: string;
@@ -337,6 +340,8 @@ export interface TutorRequestPayload {
   learnerContext?: TutorLearnerContext;
   userMessage: string;
   history?: Array<{ role: 'user' | 'tutor'; text: string }>;
+  stream?: boolean;
+  useGuidedFallback?: boolean;
 }
 
 export interface TutorResponsePayload {

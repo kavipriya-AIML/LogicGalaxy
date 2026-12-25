@@ -200,8 +200,8 @@ test('UI components include 3D classroom, bilingual controls, mic consent, and d
   assert.ok(classroomSrc.includes('Save Preferences'));
   assert.ok(classroomSrc.includes('Microphone Consent'));
   assert.ok(classroomSrc.includes('ta-IN'));
-  assert.ok(classroomSrc.includes('Translate to Tamil'));
-  assert.ok(classroomSrc.includes('Translate to English'));
+  assert.ok(classroomSrc.includes('Explain in Tamil'));
+  assert.ok(classroomSrc.includes('Explain in English'));
 
   assert.ok(boardSrc.includes('Next Explanation Step'));
   assert.ok(boardSrc.includes('Previous Step'));

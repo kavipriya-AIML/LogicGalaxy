@@ -5,6 +5,7 @@ import rateLimit from 'express-rate-limit';
 import { config } from './config.js';
 import { isSupabaseAdminConfigured } from './config.js';
 import aiRoutes from './routes/ai.js';
+import tutorRoutes from './routes/tutor.js';
 import assessmentRoutes from './routes/assessments.js';
 import missionRoutes from './routes/missions.js';
 import reportRoutes from './routes/reports.js';
@@ -55,6 +56,7 @@ export function createApp() {
 
   app.use('/api/auth', authLimiter, authRoutes);
   app.use('/api/ai', sensitiveLimiter, aiRoutes);
+  app.use('/api/tutor', sensitiveLimiter, tutorRoutes);
   app.use('/api/assessments', sensitiveLimiter, assessmentRoutes);
   app.use('/api/missions', sensitiveLimiter, missionRoutes);
   app.use('/api/reports', sensitiveLimiter, reportRoutes);

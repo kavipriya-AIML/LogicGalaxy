@@ -28,7 +28,9 @@ test('Smart Auth preserves Clerk password recovery and displays interruption not
   const loginSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/pages/LoginPage.tsx'), 'utf8');
   const forgotSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/pages/ForgotPasswordPage.tsx'), 'utf8');
   assert.ok(loginSrc.includes('lg_interruption_notice'));
-  assert.ok(loginSrc.includes('fallbackRedirectUrl="/dashboard"'));
+  assert.ok(loginSrc.includes("dashboard.profile.onboardingCompleted ? '/dashboard' : '/onboarding'"));
+  assert.ok(loginSrc.includes('signIn.password('));
+  assert.equal(loginSrc.includes('signIn.emailCode.sendCode'), false);
   assert.ok(forgotSrc.includes('resetPasswordEmailCode'));
   assert.ok(forgotSrc.includes('SupabaseForgotPasswordView'));
 });

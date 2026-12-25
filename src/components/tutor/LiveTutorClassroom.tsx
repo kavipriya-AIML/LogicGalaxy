@@ -28,8 +28,10 @@ import { useAuth } from '../../hooks/useAuth';
 import { usePreferences } from '../../hooks/usePreferences';
 import { useTutor } from '../../contexts/TutorContext';
 import {
-  askAITutor,
+  buildExplicitGuidedResponse,
   fetchTutorBackendStatus,
+  streamAITutor,
+  TutorConnectionError,
   type TutorBackendStatus,
 } from '../../services/dataService';
 import type {
@@ -189,13 +191,22 @@ export function LiveTutorClassroom({
   const [prefsSavedNotice, setPrefsSavedNotice] = useState<string | null>(null);
 
   const [backendStatus, setBackendStatus] = useState<TutorBackendStatus>({
+    state: 'checking',
     mode: 'guided-lesson',
-    providerLabel: 'Guided Lesson (Built-In · Free Offline Engine)',
+    providerLabel: 'Checking AI Connection…',
     ollamaConfigured: false,
     ollamaReachable: false,
+    modelInstalled: false,
     modelName: null,
     paidApiRequired: false,
   });
+  const [guidedModeOverride, setGuidedModeOverride] = useState(false);
+  const [streamingText, setStreamingText] = useState('');
+  const [lastFailedPrompt, setLastFailedPrompt] = useState<{
+    text: string;
+    langMode?: TutorLanguageMode;
+  } | null>(null);
+  const [connectionErrorMsg, setConnectionErrorMsg] = useState<string | null>(null);
   const [activeModelLabel, setActiveModelLabel] = useState<string | null>(null);
   const [policyNote, setPolicyNote] = useState<string>(
     isScoredUnanswered
@@ -330,7 +341,22 @@ export function LiveTutorClassroom({
     );
   }, [isScoredUnanswered, isAnswered]);
 
-  // Check whether a free local Ollama model is actually reachable
+  const refreshBackendStatus = useCallback(async () => {
+    setBackendStatus((prev) => ({
+      ...prev,
+      state: 'checking',
+      providerLabel: 'Checking AI Connection…',
+    }));
+    const st = await fetchTutorBackendStatus(effectiveIsSandbox);
+    setBackendStatus(st);
+    if (st.state === 'real_ai_connected') {
+      setConnectionErrorMsg(null);
+      setActiveModelLabel(null);
+    }
+    return st;
+  }, [effectiveIsSandbox]);
+
+  // Check whether a real local Ollama model is reachable
   useEffect(() => {
     let active = true;
     void fetchTutorBackendStatus(effectiveIsSandbox).then((st) => {
@@ -513,8 +539,16 @@ export function LiveTutorClassroom({
     }
   }, [activeMessages.length, loading, effectiveReducedMotion]);
 
+  const stopGenerating = useCallback(() => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setLoading(false);
+    setStreamingText('');
+    setTutorState('ready');
+  }, []);
+
   const sendQuestion = useCallback(
-    async (rawText: string, overrideLangMode?: TutorLanguageMode) => {
+    async (rawText: string, overrideLangMode?: TutorLanguageMode, forceGuided = false) => {
       const trimmed = rawText.trim();
       if (!trimmed || loading) return;
 
@@ -526,6 +560,8 @@ export function LiveTutorClassroom({
       onTutorUsed?.();
       setInput('');
       setVoiceError(null);
+      setConnectionErrorMsg(null);
+      setLastFailedPrompt(null);
 
       const effectiveLangMode = overrideLangMode ?? activePrefs.languageMode;
       const resolvedLang = resolveTutorLanguage(effectiveLangMode, trimmed);
@@ -538,48 +574,75 @@ export function LiveTutorClassroom({
         questionId: boardTab === 'question' ? question?.id : undefined,
         createdAt: new Date().toISOString(),
       };
+      const priorHistory = activeMessages
+        .slice(-8)
+        .map((m) => ({ role: m.role, text: m.text }));
       appendMsg(userMsg, effectiveSkillSlug);
       setLoading(true);
+      setStreamingText('');
       setTutorState('thinking');
 
       abortRef.current?.abort();
       const controller = new AbortController();
       abortRef.current = controller;
 
+      const useGuidedMode =
+        forceGuided ||
+        guidedModeOverride ||
+        backendStatus.state === 'guided_lesson_mode';
+
       try {
         const useQuestionCtx = boardTab === 'question' && Boolean(question);
-        const res = await askAITutor(
-          {
-            skillSlug: effectiveSkillSlug,
-            skillName: effectiveSkillName,
-            questionId: useQuestionCtx ? question?.id : undefined,
-            conceptSlug: useQuestionCtx ? question?.conceptSlug : undefined,
-            difficulty: useQuestionCtx ? question?.difficulty : undefined,
-            scenario: useQuestionCtx ? question?.scenario : undefined,
-            prompt: useQuestionCtx ? question?.prompt : undefined,
-            questionType: useQuestionCtx ? question?.questionType : undefined,
-            visualizationType: useQuestionCtx ? question?.visualizationType : undefined,
-            visualizationData: useQuestionCtx ? question?.visualizationData : undefined,
-            hints: useQuestionCtx && question?.hints ? [...question.hints] : undefined,
-            mode: useQuestionCtx ? mode : 'general',
-            isAnswered: useQuestionCtx ? isAnswered : false,
-            submittedAnswer:
-              useQuestionCtx && isAnswered && !isScoredUnanswered ? submittedAnswer : undefined,
-            availableExplanation:
-              useQuestionCtx && isAnswered && !isScoredUnanswered
-                ? availableExplanation
-                : undefined,
-            languageMode: effectiveLangMode,
-            preferredLanguage: resolvedLang,
-            learnerContext: activeLearnerContext,
-            userMessage: trimmed,
-            history: activeMessages.slice(-4).map((m) => ({ role: m.role, text: m.text })),
-          },
-          effectiveIsSandbox,
-          controller.signal
-        );
+        const requestPayload = {
+          skillSlug: effectiveSkillSlug,
+          skillName: effectiveSkillName,
+          questionId: useQuestionCtx ? question?.id : undefined,
+          questionNumber: useQuestionCtx ? questionNumber : undefined,
+          totalQuestions: useQuestionCtx ? totalQuestions : undefined,
+          currentLesson: boardTab === 'lesson' ? activeLesson.title : undefined,
+          conceptSlug: useQuestionCtx ? question?.conceptSlug : undefined,
+          difficulty: useQuestionCtx ? question?.difficulty : undefined,
+          scenario: useQuestionCtx ? question?.scenario : undefined,
+          prompt: useQuestionCtx ? question?.prompt : undefined,
+          questionType: useQuestionCtx ? question?.questionType : undefined,
+          visualizationType: useQuestionCtx ? question?.visualizationType : undefined,
+          visualizationData: useQuestionCtx ? question?.visualizationData : undefined,
+          hints: useQuestionCtx && question?.hints ? [...question.hints] : undefined,
+          mode: useQuestionCtx ? mode : ('general' as const),
+          isAnswered: useQuestionCtx ? isAnswered : false,
+          submittedAnswer:
+            useQuestionCtx && isAnswered && !isScoredUnanswered ? submittedAnswer : undefined,
+          availableExplanation:
+            useQuestionCtx && isAnswered && !isScoredUnanswered
+              ? availableExplanation
+              : undefined,
+          languageMode: effectiveLangMode,
+          preferredLanguage: resolvedLang,
+          learnerContext: activeLearnerContext,
+          userMessage: trimmed,
+          history: priorHistory,
+          useGuidedFallback: useGuidedMode,
+        };
 
+        const res = useGuidedMode
+          ? buildExplicitGuidedResponse(requestPayload)
+          : await streamAITutor(requestPayload, effectiveIsSandbox, {
+              signal: controller.signal,
+              onToken: (partial) => setStreamingText(partial),
+            });
+
+        setStreamingText('');
         setActiveModelLabel(res.modelLabel);
+        if (!res.isFallback) {
+          setBackendStatus((prev) => ({
+            ...prev,
+            state: 'real_ai_connected',
+            mode: res.source === 'configured-llm' ? 'configured-llm' : 'local-model',
+            ollamaReachable: res.source === 'ollama' ? true : prev.ollamaReachable,
+            modelInstalled: true,
+            providerLabel: res.modelLabel,
+          }));
+        }
         if (res.policyNote) setPolicyNote(res.policyNote);
 
         if (useQuestionCtx) {
@@ -632,11 +695,25 @@ export function LiveTutorClassroom({
         if (activePrefs.autoSpeak && !muted) {
           speakSegments(spokenSegments, res.resolvedLanguage ?? resolvedLang);
         }
-      } catch {
+      } catch (err) {
+        setStreamingText('');
+        if (controller.signal.aborted) {
+          setTutorState('ready');
+          return;
+        }
+        if (err instanceof TutorConnectionError) {
+          setBackendStatus(err.aiStatus);
+          setConnectionErrorMsg(err.message);
+          setLastFailedPrompt({ text: trimmed, langMode: overrideLangMode });
+          setTutorState('error');
+          return;
+        }
         setTutorState('error');
-        setVoiceError('Could not generate a response right now. Please try again.');
+        setConnectionErrorMsg('Could not generate a response right now. Please retry or switch to Guided Lesson Mode.');
+        setLastFailedPrompt({ text: trimmed, langMode: overrideLangMode });
       } finally {
         setLoading(false);
+        setStreamingText('');
       }
     },
     [
@@ -646,6 +723,9 @@ export function LiveTutorClassroom({
       activePrefs,
       boardTab,
       question,
+      questionNumber,
+      totalQuestions,
+      activeLesson.title,
       appendMsg,
       effectiveSkillSlug,
       effectiveSkillName,
@@ -657,6 +737,8 @@ export function LiveTutorClassroom({
       activeLearnerContext,
       activeMessages,
       effectiveIsSandbox,
+      guidedModeOverride,
+      backendStatus.state,
       persistStep,
       activeStepIndex,
       muted,
@@ -766,10 +848,21 @@ export function LiveTutorClassroom({
   };
 
   const completedLessonsCount = tutor.progress.filter((p) => p.completed).length;
-  const displayedProviderLabel = activeModelLabel ?? backendStatus.providerLabel;
-  const isLocalModel =
-    backendStatus.mode === 'local-model' &&
-    !(activeModelLabel && /guided lesson|rule-based/i.test(activeModelLabel));
+  const effectiveStatusState = guidedModeOverride ? 'guided_lesson_mode' : backendStatus.state;
+  const isLocalModel = effectiveStatusState === 'real_ai_connected';
+  const displayedProviderLabel = guidedModeOverride
+    ? 'Guided Lesson Mode (Built-In · Not AI Generated)'
+    : activeModelLabel && isLocalModel
+    ? activeModelLabel
+    : backendStatus.providerLabel;
+  const statusBadgeClass =
+    effectiveStatusState === 'real_ai_connected'
+      ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-500/35'
+      : effectiveStatusState === 'checking'
+      ? 'bg-cyan-500/15 text-cyan-200 border border-cyan-500/30'
+      : effectiveStatusState === 'ai_unavailable'
+      ? 'bg-rose-500/15 text-rose-200 border border-rose-500/35'
+      : 'bg-amber-500/15 text-amber-200 border border-amber-500/35';
   const questionLabel =
     question && questionNumber
       ? totalQuestions
@@ -786,15 +879,30 @@ export function LiveTutorClassroom({
             <span className="rounded-full border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-cyan-300">
               Live 3D Classroom
             </span>
-            <span
-              className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
-                isLocalModel
-                  ? 'bg-emerald-500/20 text-emerald-200'
-                  : 'bg-amber-500/15 text-amber-200'
-              }`}
-            >
+            <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${statusBadgeClass}`}>
               {displayedProviderLabel}
             </span>
+            {effectiveStatusState !== 'checking' && effectiveStatusState !== 'real_ai_connected' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setGuidedModeOverride(false);
+                  void refreshBackendStatus();
+                }}
+                className="rounded-full border border-cyan-500/40 bg-cyan-500/10 px-2 py-0.5 text-[10px] font-semibold text-cyan-200 hover:bg-cyan-500/20"
+              >
+                Retry AI
+              </button>
+            )}
+            {effectiveStatusState === 'real_ai_connected' && (
+              <button
+                type="button"
+                onClick={() => setGuidedModeOverride(true)}
+                className="rounded-full border border-slate-700 bg-space-950 px-2 py-0.5 text-[10px] text-slate-300 hover:border-amber-400 hover:text-amber-200"
+              >
+                Use Guided Mode
+              </button>
+            )}
           </div>
           <h1
             id={variant === 'overlay' ? 'ai-tutor-title' : undefined}
@@ -1258,29 +1366,15 @@ export function LiveTutorClassroom({
           </div>
         </div>
 
-        {/* Required Bottom Quick Action Buttons */}
+        {/* Required Bottom Quick Action Buttons (8 Explainable Teaching Controls) */}
         <div className="flex flex-wrap gap-2 text-xs">
           <button
             type="button"
             disabled={loading}
-            onClick={() => void sendQuestion('Explain this more simply')}
+            onClick={() => void sendQuestion('Explain this simply step by step')}
             className="inline-flex items-center gap-1.5 rounded-xl border border-violet-500/40 bg-violet-500/15 px-3 py-1.5 font-semibold text-violet-100 hover:bg-violet-500/25 disabled:opacity-45"
           >
-            <Lightbulb className="h-3.5 w-3.5" /> Explain More Simply
-          </button>
-          <button
-            type="button"
-            disabled={loading}
-            onClick={() =>
-              void sendQuestion(
-                boardTab === 'question' && question
-                  ? `Show another similar ${effectiveSkillName} example`
-                  : `Give me another ${activeLesson.skillName} example`
-              )
-            }
-            className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-500/40 bg-cyan-500/15 px-3 py-1.5 font-semibold text-cyan-100 hover:bg-cyan-500/25 disabled:opacity-45"
-          >
-            Show Another Example
+            <Lightbulb className="h-3.5 w-3.5" /> Explain Simply
           </button>
           <button
             type="button"
@@ -1288,7 +1382,7 @@ export function LiveTutorClassroom({
             onClick={() => handleTranslateAndExplain('ta')}
             className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 font-semibold text-amber-100 hover:bg-amber-500/20 disabled:opacity-45"
           >
-            Translate to Tamil
+            Explain in Tamil
           </button>
           <button
             type="button"
@@ -1296,7 +1390,59 @@ export function LiveTutorClassroom({
             onClick={() => handleTranslateAndExplain('en')}
             className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 font-semibold text-emerald-100 hover:bg-emerald-500/20 disabled:opacity-45"
           >
-            Translate to English
+            Explain in English
+          </button>
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => void sendQuestion(`Show a visual step-by-step example for ${effectiveSkillName}`)}
+            className="rounded-xl border border-cyan-500/40 bg-cyan-500/15 px-3 py-1.5 font-semibold text-cyan-100 hover:bg-cyan-500/25 disabled:opacity-45"
+          >
+            Show a Visual Example
+          </button>
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() =>
+              void sendQuestion(
+                boardTab === 'question' && question
+                  ? `Show another scenario using the same ${effectiveSkillName} concept`
+                  : `Show another real-world ${activeLesson.skillName} scenario`
+              )
+            }
+            className="rounded-xl border border-cyan-500/40 bg-cyan-500/10 px-3 py-1.5 font-semibold text-cyan-100 hover:bg-cyan-500/20 disabled:opacity-45"
+          >
+            Show Another Scenario
+          </button>
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => void sendQuestion('Give me a gentle hint without revealing the final answer')}
+            className="rounded-xl border border-slate-700 bg-space-950 px-3 py-1.5 font-semibold text-slate-200 hover:border-cyan-400 disabled:opacity-45"
+          >
+            Give a Hint
+          </button>
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => void sendQuestion('Check my understanding with one short question')}
+            className="rounded-xl border border-slate-700 bg-space-950 px-3 py-1.5 font-semibold text-slate-200 hover:border-violet-400 disabled:opacity-45"
+          >
+            Check My Understanding
+          </button>
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() =>
+              void sendQuestion(
+                isAnswered
+                  ? 'Explain my mistake clearly and how to avoid it next time'
+                  : 'What is the most common mistake students make on this concept?'
+              )
+            }
+            className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 font-semibold text-rose-100 hover:bg-rose-500/20 disabled:opacity-45"
+          >
+            Explain My Mistake
           </button>
         </div>
 
@@ -1343,8 +1489,69 @@ export function LiveTutorClassroom({
             ))
           )}
           {loading && (
-            <div className="rounded-xl border border-violet-500/30 bg-violet-500/10 p-2.5 text-xs text-violet-200">
-              Preparing your classroom explanation...
+            <div className="mr-4 space-y-2 rounded-xl border border-violet-500/40 bg-violet-500/10 p-3 text-xs text-violet-100">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-violet-300">
+                  {guidedModeOverride || backendStatus.state === 'guided_lesson_mode'
+                    ? 'Preparing Guided Lesson…'
+                    : `Generating live (${backendStatus.modelName ?? 'Ollama'})…`}
+                </span>
+                <button
+                  type="button"
+                  onClick={stopGenerating}
+                  className="inline-flex items-center gap-1 rounded-md border border-rose-400/50 bg-rose-500/15 px-2 py-0.5 text-[10px] font-semibold text-rose-100 hover:bg-rose-500/25"
+                >
+                  <Square className="h-2.5 w-2.5" /> Stop Generating
+                </button>
+              </div>
+              {streamingText ? (
+                <p className="whitespace-pre-line leading-relaxed text-slate-100">{streamingText}</p>
+              ) : (
+                <p className="text-violet-200/80">Thinking through the best classroom explanation…</p>
+              )}
+            </div>
+          )}
+          {connectionErrorMsg && !loading && (
+            <div
+              role="alert"
+              className="space-y-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-100"
+            >
+              <div className="flex items-start gap-2">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+                <div className="space-y-1">
+                  <div className="font-bold text-amber-200">{backendStatus.providerLabel}</div>
+                  <p className="leading-relaxed">{connectionErrorMsg}</p>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setGuidedModeOverride(false);
+                    void refreshBackendStatus().then((st) => {
+                      if (st.state === 'real_ai_connected' && lastFailedPrompt) {
+                        void sendQuestion(lastFailedPrompt.text, lastFailedPrompt.langMode, false);
+                      }
+                    });
+                  }}
+                  className="rounded-lg border border-cyan-500/40 bg-cyan-500/15 px-2.5 py-1 text-[11px] font-semibold text-cyan-100 hover:bg-cyan-500/25"
+                >
+                  Retry Connection
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setGuidedModeOverride(true);
+                    setConnectionErrorMsg(null);
+                    if (lastFailedPrompt) {
+                      void sendQuestion(lastFailedPrompt.text, lastFailedPrompt.langMode, true);
+                    }
+                  }}
+                  className="rounded-lg border border-amber-500/40 bg-amber-500/15 px-2.5 py-1 text-[11px] font-semibold text-amber-100 hover:bg-amber-500/25"
+                >
+                  Use Guided Lesson Mode
+                </button>
+              </div>
             </div>
           )}
           <div ref={messagesEndRef} />

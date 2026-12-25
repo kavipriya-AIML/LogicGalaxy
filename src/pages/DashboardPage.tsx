@@ -38,6 +38,17 @@ import {
   formatLocalDateKey,
   formatStudyDuration,
 } from '@shared/learningMetrics';
+import {
+  computeEvidenceBasedSkillScore,
+  type EvidenceBasedSkillScore,
+} from '@shared/evidenceEngine';
+import { buildRecallQueue } from '@shared/recallEngine';
+import {
+  EMPTY_INNOVATIVE_RECORDS,
+  loadInnovativeRecords,
+  type InnovativeRecordsBundle,
+} from '../services/learningPlatformService';
+import { EvidenceDetailsModal } from '../components/EvidenceDetailsModal';
 import { ProgressGraph } from '../components/ProgressGraph';
 import { SkillCard, type SkillCardStatus } from '../components/SkillCard';
 import { AchievementsStrip } from '../components/AchievementsStrip';
@@ -105,6 +116,18 @@ export function DashboardPage() {
   const [requestedReviews, setRequestedReviews] = useState<Set<string>>(
     () => new Set(getContentReviewRequests().map((r) => r.skillSlug))
   );
+  const [innovRecords, setInnovRecords] = useState<InnovativeRecordsBundle>(EMPTY_INNOVATIVE_RECORDS);
+  const [activeEvidenceModal, setActiveEvidenceModal] = useState<EvidenceBasedSkillScore | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void loadInnovativeRecords(user?.id ?? 'local-sandbox-user', isSandboxMode).then((b) => {
+      if (active) setInnovRecords(b);
+    });
+    return () => {
+      active = false;
+    };
+  }, [user?.id, isSandboxMode]);
 
   const userSkills = dashboard?.userSkills ?? [];
   const archivedSkills = dashboard?.archivedSkills ?? [];
@@ -131,6 +154,17 @@ export function DashboardPage() {
         attempts,
       }),
     [answers, sessions, attempts]
+  );
+
+  const recallSummary = useMemo(
+    () =>
+      buildRecallQueue({
+        schedules: innovRecords.recallSchedules,
+        answers,
+        studioProgress: innovRecords.studioProgress,
+        recallAttempts: innovRecords.recallAttempts,
+      }),
+    [innovRecords, answers]
   );
 
   const todayKey = useMemo(() => formatLocalDateKey(new Date()), []);
@@ -789,6 +823,93 @@ export function DashboardPage() {
         </div>
       </section>
 
+      {/* Central Journey Bar + Today's Learning & Recall Hub */}
+      <section className="glass-panel space-y-4 rounded-3xl border border-cyan-500/25 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+            <span className="rounded-full bg-cyan-500/15 px-2.5 py-1 text-cyan-200">Learn</span>
+            <span className="text-slate-500">→</span>
+            <span className="rounded-full bg-violet-500/15 px-2.5 py-1 text-violet-200">Practice</span>
+            <span className="text-slate-500">→</span>
+            <span className="rounded-full bg-emerald-500/15 px-2.5 py-1 text-emerald-200">Apply</span>
+            <span className="text-slate-500">→</span>
+            <span className="rounded-full bg-amber-500/15 px-2.5 py-1 text-amber-200">Recall</span>
+            <span className="text-slate-500">→</span>
+            <span className="rounded-full bg-rose-500/15 px-2.5 py-1 text-rose-200">Demonstrate</span>
+          </div>
+          <Link to="/portfolio" className="text-xs font-semibold text-cyan-300 hover:underline">
+            Open Evidence Portfolio →
+          </Link>
+        </div>
+
+        <div className="grid gap-3 md:grid-cols-3">
+          <div className="rounded-2xl border border-slate-800 bg-space-950/75 p-4 text-xs">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-cyan-300">
+              Today&apos;s Recall Challenge
+            </div>
+            <div className="mt-1 text-lg font-extrabold text-white">
+              {recallSummary.totalDueCount} concept{recallSummary.totalDueCount === 1 ? '' : 's'} due
+            </div>
+            <p className="mt-1 text-[11px] text-slate-400">
+              {recallSummary.totalDueCount > 0
+                ? 'Short 1–3 min spaced review. Postpone anytime without penalty.'
+                : `${recallSummary.upcoming.length} upcoming review${recallSummary.upcoming.length === 1 ? '' : 's'} scheduled.`}
+            </p>
+            <Link to="/recall" className="mt-2.5 inline-flex items-center gap-1 font-bold text-cyan-300 hover:underline">
+              Open Recall Challenge <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
+          <div className="rounded-2xl border border-slate-800 bg-space-950/75 p-4 text-xs">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+              Recommended Next Activity
+            </div>
+            <div className="mt-1 text-sm font-extrabold text-white">
+              {recallSummary.totalDueCount > 0
+                ? `Review ${recallSummary.dueToday[0]?.conceptSlug ?? 'studied concept'}`
+                : continueTarget
+                ? `Continue ${continueTarget.skillName}`
+                : 'Explore Learning Studio'}
+            </div>
+            <p className="mt-1 text-[11px] text-slate-400">
+              {recallSummary.totalDueCount > 0
+                ? 'Selected because a previously studied concept has reached its spaced-review date.'
+                : continueTarget
+                ? `Selected from your latest real activity (${continueTarget.currentQuestionNumber}/${continueTarget.totalQuestions}).`
+                : 'Start with an interactive visual concept lesson.'}
+            </p>
+            <Link
+              to={
+                recallSummary.totalDueCount > 0
+                  ? '/recall'
+                  : continueTarget
+                  ? continueTarget.route
+                  : '/learning-studio'
+              }
+              className="mt-2.5 inline-flex items-center gap-1 font-bold text-emerald-300 hover:underline"
+            >
+              Start Now <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
+          <div className="rounded-2xl border border-slate-800 bg-space-950/75 p-4 text-xs">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-violet-300">
+              Innovation Studio Shortcuts
+            </div>
+            <div className="mt-2 grid grid-cols-2 gap-1.5 text-[11px]">
+              <Link to="/learning-studio" className="rounded-lg border border-slate-800 bg-space-900 px-2 py-1 text-slate-200 hover:border-cyan-400">Learning Studio</Link>
+              <Link to="/concept-map" className="rounded-lg border border-slate-800 bg-space-900 px-2 py-1 text-slate-200 hover:border-cyan-400">Concept Map</Link>
+              <Link to="/transfer" className="rounded-lg border border-slate-800 bg-space-900 px-2 py-1 text-slate-200 hover:border-cyan-400">Transfer</Link>
+              <Link to="/cross-skill-missions" className="rounded-lg border border-slate-800 bg-space-900 px-2 py-1 text-slate-200 hover:border-cyan-400">Cross-Skill</Link>
+              <Link to="/simulations" className="rounded-lg border border-slate-800 bg-space-900 px-2 py-1 text-slate-200 hover:border-cyan-400">Simulations</Link>
+              <Link to="/progress-replay" className="rounded-lg border border-slate-800 bg-space-900 px-2 py-1 text-slate-200 hover:border-cyan-400">Replay</Link>
+              <Link to="/challenge-generator" className="rounded-lg border border-slate-800 bg-space-900 px-2 py-1 text-slate-200 hover:border-cyan-400">Generator</Link>
+              <Link to="/portfolio" className="rounded-lg border border-slate-800 bg-space-900 px-2 py-1 text-slate-200 hover:border-cyan-400">Portfolio</Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* SELECTED SKILL CARDS GRID */}
       <section id="my-skills-section" className="scroll-mt-24 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -865,6 +986,21 @@ export function DashboardPage() {
                     });
                     tutor.openTutor(`Teach me ${skill.name} with practical examples`);
                   }}
+                  onEvidenceDetails={() =>
+                    setActiveEvidenceModal(
+                      computeEvidenceBasedSkillScore({
+                        skillSlug: skill.slug,
+                        skillName: skill.name,
+                        isSupported: skill.isSupported,
+                        answers,
+                        missionAttempts: attempts,
+                        transferAttempts: innovRecords.transferAttempts,
+                        recallAttempts: innovRecords.recallAttempts,
+                        crossSkillAttempts: innovRecords.crossSkillAttempts,
+                        simulationAttempts: innovRecords.simulationAttempts,
+                      })
+                    )
+                  }
                   reviewRequested={requestedReviews.has(skill.slug)}
                   onRequestReview={() => void handleRequestReview(skill)}
                 />
@@ -873,6 +1009,11 @@ export function DashboardPage() {
           </div>
         )}
       </section>
+
+      <EvidenceDetailsModal
+        evidence={activeEvidenceModal}
+        onClose={() => setActiveEvidenceModal(null)}
+      />
 
       {/* Progress Graph & Real Saved Metrics */}
       <ProgressGraph
